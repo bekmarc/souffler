@@ -8,7 +8,11 @@ réécouter, envoyer.
 Une barre d’enregistrement pour les messageries, un rond pour les assistants, et
 un lecteur de messages. Aucune dépendance à part React.
 
-> Pas encore publié sur npm.
+```sh
+npm install souffler
+```
+
+[Documentation et exemples vivants](https://bekmarc.github.io/souffler/#/fr)
 
 ## Utilisation
 
@@ -43,12 +47,16 @@ Garde `duration` et `peaks` avec le fichier, le lecteur en a besoin.
 | `<VoicePlayer>` | Lit un message : vitesse, glissement sur l’onde, cinq animations ou la tienne. |
 | `useVoiceRecorder` | Tout ce que fait la barre, sans son apparence : apporte tes boutons. |
 
-Chaque prop est décrite dans la documentation, dans `website`.
+Chaque prop est décrite dans la [documentation](https://bekmarc.github.io/souffler/#/fr/api).
 
 ## Bibliothèques d’interface
 
-Avec shadcn/ui, copie [`registry/voice.tsx`](registry/voice.tsx) dans
-`components/ui` : les couleurs, les arrondis et les icônes viennent de ton thème.
+Avec shadcn/ui, les couleurs, les arrondis et les icônes viennent de ton thème :
+
+```sh
+npx shadcn@latest add https://bekmarc.github.io/souffler/r/voice.json
+```
+
 Avec une autre bibliothèque, `useVoiceRecorder` marche avec tes propres boutons.
 Chaque partie prend aussi une classe (`classNames`), et chaque icône se remplace
 (`icons`), et `unstyled` retire tout notre habillage.

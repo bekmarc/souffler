@@ -7,7 +7,11 @@ Voice messages for React: hold to talk, slide to cancel, listen, send.
 A recorder bar for chats, an orb for assistants, and a message player. No
 dependencies besides React.
 
-> Not published to npm yet.
+```sh
+npm install souffler
+```
+
+[Documentation and live examples](https://bekmarc.github.io/souffler/#/en)
 
 ## Usage
 
@@ -42,13 +46,17 @@ with the file, the player needs them.
 | `<VoicePlayer>` | Plays a message: speed, drag on the wave, five animations or your own. |
 | `useVoiceRecorder` | Everything the bar does, without its look: bring your own buttons. |
 
-Every prop is described in the documentation, under `website`.
+Every prop is described in the [documentation](https://bekmarc.github.io/souffler/#/en/api).
 
 ## UI libraries
 
-With shadcn/ui, copy [`registry/voice.tsx`](registry/voice.tsx) into
-`components/ui`: colours, corners and icons come from your theme. With any other
-library, `useVoiceRecorder` works with your own buttons. Every part also takes a
+With shadcn/ui, colours, corners and icons come from your theme:
+
+```sh
+npx shadcn@latest add https://bekmarc.github.io/souffler/r/voice.json
+```
+
+With any other library, `useVoiceRecorder` works with your own buttons. Every part also takes a
 class (`classNames`), every icon can be replaced (`icons`), and `unstyled` removes
 our look altogether.
 

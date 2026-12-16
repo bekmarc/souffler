@@ -11,6 +11,8 @@ import { openMicrophone } from './microphone'
 import { createRecorder, formatTime } from './recorder'
 import type { Recorder, RecorderState, Recording } from './recorder'
 import { playSound } from './sounds'
+// Here too: the wave and the messages can be used without the three components.
+import './styles.css'
 import { useSwap } from './swap'
 import { paint } from './waves'
 import type { WaveDraw, WaveName } from './waves'

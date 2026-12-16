@@ -1,7 +1,6 @@
 {
   "name": "souffler",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Voice messages for React: hold to talk, slide to cancel, listen, send.",
   "type": "module",
   "exports": {
@@ -25,7 +24,8 @@
     "build:website": "node registry/build.mjs && vite build website",
     "share": "npm run build:website && vite preview website --port 5186 --strictPort",
     "type-check": "tsc --noEmit",
-    "test": "node --test test/recorder.test.ts test/website.test.ts"
+    "test": "node --test test/recorder.test.ts test/website.test.ts",
+    "prepublishOnly": "npm run type-check && npm test && npm run build"
   },
   "keywords": [
     "react",
@@ -34,9 +34,21 @@
     "voice-message",
     "audio",
     "microphone",
-    "waveform"
+    "waveform",
+    "voice-recorder",
+    "audio-player",
+    "chat",
+    "headless",
+    "shadcn"
   ],
   "license": "MIT",
+  "author": "bekmarc",
+  "homepage": "https://bekmarc.github.io/souffler/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bekmarc/souffler.git"
+  },
+  "bugs": "https://github.com/bekmarc/souffler/issues",
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
