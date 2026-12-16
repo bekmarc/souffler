@@ -58,7 +58,7 @@ class (`classNames`) and every icon can be replaced (`icons`).
 - Text is in English by default. `frenchLabels` is included, or give your own.
 - Colours are CSS variables: `--voice-accent`, `--voice-on-accent`,
   `--voice-surface`, `--voice-text`, `--voice-muted`, `--voice-danger`, `--voice-radius`.
-- Tried by hand on an iPad only. Not tried yet on an iPhone or an Android phone.
+- Tried by hand on an iPad and an Android phone. Not tried yet on an iPhone.
 
 ## Development
 

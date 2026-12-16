@@ -60,7 +60,7 @@ Chaque partie prend aussi une classe (`classNames`), et chaque icône se remplac
 - Les textes sont en anglais par défaut. `frenchLabels` est fourni, ou donne les tiens.
 - Les couleurs sont des variables CSS : `--voice-accent`, `--voice-on-accent`,
   `--voice-surface`, `--voice-text`, `--voice-muted`, `--voice-danger`, `--voice-radius`.
-- Essayé à la main sur un iPad seulement. Pas encore sur un iPhone ni un téléphone Android.
+- Essayé à la main sur un iPad et un téléphone Android. Pas encore sur un iPhone.
 
 ## Développement
 
