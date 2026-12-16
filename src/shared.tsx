@@ -1,6 +1,6 @@
 'use client'
 
-/* Ce que la barre et le rond ont en commun. */
+/* What the bar and the orb have in common. */
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, ReactNode, RefObject } from 'react'
@@ -15,14 +15,14 @@ import type { WaveDraw, WaveName } from './waves'
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-/** Entrée gardée enfoncée cliquerait sur chaque bouton qui reçoit le focus : arrêter, puis envoyer. */
+/** A held Enter key would click every button that gets the focus: stop, then send. */
 export const ignoreRepeat = (event: KeyboardEvent) => {
   if (event.repeat && event.key === 'Enter' && event.target instanceof HTMLButtonElement) event.preventDefault()
 }
 
 type Settings = { onSend: (recording: Recording) => void | Promise<void>; maxDuration: number; reviewFirst: boolean; sounds: boolean }
 
-/** Le moteur vit aussi longtemps que le composant ; il lit toujours les dernières props. */
+/** The engine lives as long as the component; it always reads the latest props. */
 export function useRecorder(settings: Settings) {
   const latest = useRef(settings)
   useIsomorphicLayoutEffect(() => {
@@ -46,17 +46,17 @@ export function useRecorder(settings: Settings) {
       if (state.error && state.error !== last.error) void playSound('error')
       else if (state.outcome && state.outcome !== last.outcome) void playSound(state.outcome === 'sent' ? 'send' : 'discard')
       else if (state.status === 'review' && last.status === 'recording')
-        // En relâchant, on passe par là juste avant l'envoi : pas de son pour un instant que personne ne voit.
+        // Letting go passes through here right before sending: no sound for a moment no one sees.
         queueMicrotask(() => recorder.getState().status === 'review' && void playSound('stop'))
     })
   }, [recorder])
   return { recorder, state: useSyncExternalStore(recorder.subscribe, recorder.getState, recorder.getState) }
 }
 
-/** Les messages : les problèmes à l'écran, et chaque étape aux lecteurs d'écran. */
+/** The messages: problems on screen, and every step to screen readers. */
 export function Feedback({ state: { status, error, silent, ending, outcome }, labels }: { state: RecorderState; labels: VoiceLabels }) {
   const message = error ? labels.errors[error] : silent ? labels.silent : null
-  // Le texte reste pendant que la place se referme, sinon elle se vide d'un coup.
+  // The text stays while its space closes, otherwise it would go blank at once.
   const [shown, setShown] = useState(message)
   if (message !== null && message !== shown) setShown(message)
   const announcement = {
@@ -75,7 +75,7 @@ export function Feedback({ state: { status, error, silent, ending, outcome }, la
           </p>
         </div>
       </div>
-      {/* Une seule zone annoncée, toujours présente : une zone ajoutée déjà remplie n'est pas toujours lue. */}
+      {/* A single announced area, always there: one added already filled is not always read. */}
       <span role="status" data-voice-hidden="">
         {announcement}
       </span>
@@ -83,7 +83,7 @@ export function Feedback({ state: { status, error, silent, ending, outcome }, la
   )
 }
 
-/** Quand un bouton disparaît sous le focus, on le donne au suivant au lieu de le perdre. */
+/** When a button disappears under the focus, give it to the next one instead of losing it. */
 export function useKeepFocus(root: RefObject<HTMLDivElement | null>, view: string) {
   const inside = useRef(false)
   useEffect(() => {
@@ -112,14 +112,14 @@ type RoundButtonProps = { label: string; icon: ReactNode; onClick: () => void; d
 
 export function RoundButton({ label, icon, onClick, disabled, busy, quiet, focus }: RoundButtonProps) {
   return (
-    // Occupé, le bouton garde le focus : `disabled` le ferait perdre.
+    // While busy, the button keeps the focus: `disabled` would lose it.
     <button type="button" aria-label={label} title={label} disabled={disabled && !busy} aria-disabled={busy} onClick={busy ? undefined : onClick} data-voice-button="" data-quiet={quiet} data-voice-focus={focus ? '' : undefined}>
       {icon}
     </button>
   )
 }
 
-/** Le temps qui passe, puis le compte à rebours des dix dernières secondes. */
+/** The time going by, then the countdown of the last ten seconds. */
 export function Clock({ recorder, maxDuration }: { recorder: Recorder; maxDuration: number }) {
   const [, redraw] = useState(0)
   useEffect(() => {
@@ -137,20 +137,20 @@ export function Clock({ recorder, maxDuration }: { recorder: Recorder; maxDurati
 }
 
 type LiveWaveProps = {
-  /** Qui parle : la personne, ou l'assistant. */
+  /** Who is talking: the person, or the assistant. */
   source: Pick<Recorder, 'level' | 'elapsed' | 'peaks'>
   wave: WaveName | WaveDraw
-  /** Son nom : quand il change, une animation laisse la place à l'autre. */
+  /** Its name: when it changes, one animation gives way to the other. */
   kind?: string
-  /** `voice` suit la voix, `think` bat doucement pendant l'envoi, `still` se pose puis ne consomme plus rien. */
+  /** `voice` follows the voice, `think` pulses while sending, `still` settles and then costs nothing. */
   mode: 'voice' | 'think' | 'still'
 }
 
-/** L'animation. Un canvas : elle bouge à chaque image, sans redessiner React. */
+/** The animation. A canvas: it moves on every frame, without rendering React. */
 export function LiveWave({ source, wave: chosen, kind = typeof chosen === 'string' ? chosen : 'custom', mode }: LiveWaveProps) {
   const [wave, swapping] = useSwap(chosen, kind)
   const canvas = useRef<HTMLCanvasElement>(null)
-  // Gardé d'un mode à l'autre : l'animation enchaîne sans saut.
+  // Kept from one mode to the next: the animation carries on without a jump.
   const motion = useRef({ wave, voice: 0, memory: [] as number[] })
 
   useEffect(() => {
@@ -166,7 +166,7 @@ export function LiveWave({ source, wave: chosen, kind = typeof chosen === 'strin
       before = time
       const calm = reduced.matches
       const level = mode === 'voice' ? source.level() : mode === 'think' ? 0.2 + (calm ? 0 : 0.15 * Math.sin(time / 300)) : 0
-      // Calculé sur le temps écoulé : même allure sur tous les écrans.
+      // Based on the time passed: same pace on every screen.
       const voice = now.voice + (level - now.voice) * (1 - Math.exp(-passed / (level > now.voice ? 40 : 250)))
       const moving = mode !== 'still' || voice > 0.005
       motion.current.voice = moving ? voice : 0
@@ -176,7 +176,7 @@ export function LiveWave({ source, wave: chosen, kind = typeof chosen === 'strin
     }
     frame = requestAnimationFrame(draw)
 
-    // Au repos, on redessine seulement si la taille ou le thème change.
+    // At rest, redraw only if the size or the theme changes.
     const redraw = () => {
       if (frame === 0) draw(performance.now())
     }

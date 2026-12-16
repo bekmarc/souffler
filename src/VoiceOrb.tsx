@@ -17,21 +17,21 @@ import type { VoicePlayerProps } from './VoicePlayer'
 import type { WaveDraw } from './waves'
 
 export type VoiceOrbProps = {
-  /** Reçoit le message. Rends une promesse : le rond bat doucement jusqu'à sa fin, et garde le message si elle échoue. */
+  /** Receives the message. Return a promise: the orb pulses until it ends, and keeps the message if it fails. */
   onSend: (recording: Recording) => void | Promise<void>
-  /** La voix de l'assistant : une adresse ou un fichier audio. Jouée dès qu'elle change ; toucher le rond l'interrompt. */
+  /** The voice of the assistant: an address or an audio file. Played as soon as it changes; a tap on the orb interrupts it. */
   reply?: string | Blob | null
-  /** La réponse est finie, ou interrompue. */
+  /** The reply is over, or was interrupted. */
   onReplyEnd?: () => void
-  /** Millisecondes. À la fin, on fait réécouter ; rien ne part tout seul. */
+  /** In milliseconds. At the end, the person listens again; nothing is sent on its own. */
   maxDuration?: number
-  /** Faire réécouter avant d'envoyer. */
+  /** Listen again before sending. */
   reviewFirst?: boolean
-  /** De petits sons au départ, à l'arrêt, à l'envoi et à l'annulation. */
+  /** Small sounds when recording starts or stops, and when a message is sent or deleted. */
   sounds?: boolean
-  /** L'animation du rond : un nom, ou ta propre fonction de dessin. */
+  /** The animation of the orb: a name, or your own drawing function. */
   wave?: OrbName | WaveDraw
-  /** Le repère à glisser quand on réécoute, comme dans `VoicePlayer`. */
+  /** The cursor shown when listening again, as in `VoicePlayer`. */
   cursor?: VoicePlayerProps['cursor']
   disabled?: boolean
   labels?: VoiceLabels
@@ -40,7 +40,7 @@ export type VoiceOrbProps = {
 
 const ICONS = { microphone: <MicrophoneIcon />, send: <ArrowUpIcon />, stop: <StopIcon />, wait: <SpinnerIcon />, speaker: <SpeakerIcon />, play: <PlayIcon /> }
 
-/** Le grand rond des assistants : on le touche pour parler, on le touche encore pour envoyer. */
+/** The orb for assistants: tap to talk, tap again to send. */
 export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_000, reviewFirst = false, sounds = false, wave = 'blob', cursor, disabled = false, labels = englishLabels, className }: VoiceOrbProps) {
   const { recorder, state } = useRecorder({ onSend, maxDuration, reviewFirst, sounds })
   const { status, error, recording } = state
@@ -53,7 +53,7 @@ export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_0
   useEffect(() => speaker.destroy, [speaker])
   useEffect(() => {
     if (reply === null) return speaker.interrupt()
-    // La personne a déjà repris la parole : cette réponse arrive trop tard.
+    // The person is already talking again: this reply comes too late.
     const { status } = recorder.getState()
     if (status === 'idle' || status === 'sending') speaker.play(reply)
     else latestEnd.current?.()
@@ -66,11 +66,11 @@ export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_0
   const press = () => {
     speaker.unlock()
     if (view === 'blocked') return speaker.retry()
-    // `start` n'attend pas : l'assistant se tait et le micro s'ouvre dans le même geste.
+    // `start` is not awaited: the assistant goes quiet and the microphone opens in the same gesture.
     speaker.interrupt()
     if (status === 'idle') void recorder.start(false)
     else if (status === 'review') void recorder.send()
-    // Un double appui ne doit pas envoyer un message vide.
+    // A double tap must not send an empty message.
     else if (status === 'recording' && recorder.elapsed() >= HOLD) void (reviewFirst ? recorder.stop() : recorder.send())
   }
 
@@ -98,7 +98,7 @@ export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_0
 
   return (
     <div ref={root} role="group" aria-label={labels.recorder} data-voice-orb="" data-status={view} data-error={error !== null} className={className} onKeyDown={ignoreRepeat} onClickCapture={sounds ? primeSounds : undefined}>
-      {/* Un seul bouton du début à la fin : le focus et le doigt restent au même endroit. */}
+      {/* One button from start to end: focus and finger stay in the same place. */}
       <button type="button" aria-label={label} title={label} disabled={disabled} aria-disabled={view === 'requesting' || view === 'sending'} onClick={press} data-voice-sphere="" data-voice-focus="">
         <LiveWave
           source={view === 'speaking' ? speaker : recorder}
@@ -121,7 +121,7 @@ export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_0
             <RoundButton label={labels.discard} onClick={recorder.cancel} icon={<TrashIcon />} quiet />
           </>
         ) : (
-          // Déjà dit par le bouton et les annonces : inutile de le lire deux fois.
+          // Already said by the button and the announcements: no need to read it twice.
           <>
             <span key={hint} aria-hidden="true" data-voice-text="">
               {hint}
@@ -135,7 +135,7 @@ export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_0
           {labels.playFailed}
         </p>
       ) : null}
-      {/* Pendant que l'assistant parle, rien d'autre n'est annoncé : les deux voix se couvriraient. */}
+      {/* While the assistant talks, nothing else is announced: both voices would overlap. */}
       <Feedback state={view === status ? state : { ...state, outcome: null }} labels={labels} />
     </div>
   )

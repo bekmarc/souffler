@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Toutes les icônes d'un bouton, empilées : l'une s'efface pendant que l'autre arrive, même si on change d'avis en route. */
+/** All the icons of a button, stacked: one fades while the other arrives, even if the person changes their mind halfway. */
 export function Icons({ all, show }: { all: Record<string, ReactNode>; show: string }) {
   return (
     <span data-voice-icons="">

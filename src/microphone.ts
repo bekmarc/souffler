@@ -3,11 +3,11 @@ import { loudness } from './recorder'
 import type { Microphone } from './recorder'
 import { forgetMicrophone, hideSounds, playSound } from './sounds'
 
-/* Chrome et Firefox écrivent du WebM ; Safari, du MP4. Chrome sait aussi faire du MP4,
-   mais on garde WebM en premier : c'est là que son enregistreur est le plus éprouvé. */
+/* Chrome and Firefox write WebM, Safari writes MP4. Chrome can write MP4 too,
+   but WebM stays first: that is where its recorder is the most proven. */
 const FORMATS = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus']
 
-/** Le volume du moment, de 0 à 1. */
+/** Current volume, from 0 to 1. */
 export function createMeter(analyser: AnalyserNode) {
   analyser.fftSize = 1024
   const samples = new Float32Array(analyser.fftSize)
@@ -23,16 +23,16 @@ const unsupported = () => new DOMException('Recording is not supported here', 'N
 
 type Line = { stream: MediaStream; context: AudioContext; hangUp: () => Promise<void> }
 
-/** Le micro a déjà été accepté sur cette page : le demander n'ouvrira plus de question. */
+/** The microphone was already allowed on this page: asking for it will not open a question. */
 let allowed = false
 let ahead: Promise<Line> | null = null
 
 async function openLine(): Promise<Line> {
-  // `mediaDevices` n'existe pas sur une page sans HTTPS.
+  // `mediaDevices` does not exist on a page without HTTPS.
   if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices) throw unsupported()
-  hush() // sinon le micro enregistrerait le message en cours de lecture
+  hush() // otherwise the microphone would record the message being played
 
-  // En mode lecture, Safari couperait le micro.
+  // In playback mode, Safari would cut the microphone.
   setSession('play-and-record')
   let stream: MediaStream | undefined
   try {
@@ -56,21 +56,21 @@ async function openLine(): Promise<Line> {
   }
 }
 
-/** Dès que le doigt se pose : le micro s'ouvre pendant qu'on attend de comprendre le geste. Rien n'est enregistré. */
+/** As soon as the finger is down: the microphone opens while we work out the gesture. Nothing is recorded. */
 export function warmMicrophone() {
-  // La première fois, la question d'autorisation doit venir d'un vrai geste, pas d'un doigt qui passe.
+  // The first time, the permission question must come from a real gesture, not from a passing finger.
   if (!allowed || ahead) return
   ahead = openLine()
-  ahead.catch(() => {}) // dite au démarrage, s'il a lieu
+  ahead.catch(() => {}) // reported on start, if there is one
 }
 
-/** Le geste n'a rien donné : on rend le micro. */
+/** The gesture came to nothing: give the microphone back. */
 export function coolMicrophone() {
   ahead?.then((line) => line.hangUp(), () => {})
   ahead = null
 }
 
-/** `sounds` : dire « à toi » dès que ça enregistre. */
+/** `sounds`: play “your turn” as soon as it records. */
 export async function openMicrophone(onLost: () => void, sounds: boolean): Promise<Microphone> {
   const opening = ahead ?? openLine()
   ahead = null
@@ -81,7 +81,7 @@ export async function openMicrophone(onLost: () => void, sounds: boolean): Promi
     let heard: AudioNode = context.createMediaStreamSource(stream)
     let recorded = stream
     if (sounds) {
-      // Le message passe par le moteur audio, pour que nos sons en soient effacés. S'il ne démarre pas, on s'en passe.
+      // The message goes through the audio engine, so that our sounds can be removed from it. If it does not start, do without.
       if (context.state !== 'running') await Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, 250))])
       if (context.state === 'running') {
         heard = hideSounds(context, heard)
@@ -102,9 +102,9 @@ export async function openMicrophone(onLost: () => void, sounds: boolean): Promi
     const stopped = new Promise<void>((resolve) => recorder.addEventListener('stop', () => resolve(), { once: true }))
     stream.getAudioTracks()[0].addEventListener('ended', onLost)
 
-    // Un morceau par seconde : si l'onglet plante, seule la dernière seconde manque.
+    // One chunk per second: if the tab crashes, only the last second is missing.
     recorder.start(1000)
-    // Après, jamais avant : les premiers mots comptent plus que le son.
+    // After, never before: the first words matter more than the sound.
     if (recorded !== stream) void playSound('start')
 
     const close = () => {
@@ -118,9 +118,9 @@ export async function openMicrophone(onLost: () => void, sounds: boolean): Promi
       async stop() {
         if (recorder.state !== 'inactive') recorder.stop()
         await stopped
-        // Le micro est rendu avant le message : sinon Safari le lirait encore en mode micro. Sans jamais le retenir longtemps.
+        // The microphone is given back before the message: otherwise Safari would still play it in microphone mode. Never held back for long.
         await Promise.race([close(), new Promise((resolve) => setTimeout(resolve, 300))])
-        // Sans les codecs : certains serveurs refusent « audio/webm;codecs=opus ».
+        // Without the codecs: some servers refuse “audio/webm;codecs=opus”.
         return new Blob(chunks, { type: recorder.mimeType.split(';')[0] })
       },
       close: () => void close(),

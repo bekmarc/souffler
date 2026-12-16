@@ -15,21 +15,21 @@ import type { VoicePlayerProps } from './VoicePlayer'
 import type { WaveDraw, WaveName } from './waves'
 
 export type VoiceRecorderProps = {
-  /** Reçoit le message. Rends une promesse : le message est gardé si elle échoue. */
+  /** Receives the message. Return a promise: the message is kept if it fails. */
   onSend: (recording: Recording) => void | Promise<void>
-  /** Ce qu'on voit au repos, à gauche du micro. Souvent le champ de texte. */
+  /** What is shown next to the microphone at rest. Often the text field. */
   children?: ReactNode
-  /** À donner seulement quand la personne a écrit : le micro devient une flèche, qui envoie le texte. */
+  /** Give it only when there is some text: the microphone becomes an arrow that sends it. */
   onSendText?: (() => void) | null | false
-  /** Millisecondes. À la fin, on fait réécouter ; rien ne part tout seul. */
+  /** In milliseconds. At the end, the person listens again; nothing is sent on its own. */
   maxDuration?: number
-  /** Faire réécouter même quand on relâche le bouton. */
+  /** Listen again before sending, even after holding the button. */
   reviewFirst?: boolean
-  /** De petits sons au départ, à l'arrêt, à l'envoi et à l'annulation, et un déclic quand on verrouille. */
+  /** Small sounds when recording starts, locks or stops, and when a message is sent or deleted. */
   sounds?: boolean
-  /** L'animation de l'onde : un nom, ou ta propre fonction de dessin. */
+  /** The wave animation: a name, or your own drawing function. */
   wave?: WaveName | WaveDraw
-  /** Le repère à glisser quand on réécoute, comme dans `VoicePlayer`. */
+  /** The cursor shown when listening again, as in `VoicePlayer`. */
   cursor?: VoicePlayerProps['cursor']
   disabled?: boolean
   labels?: VoiceLabels
@@ -39,23 +39,23 @@ export type VoiceRecorderProps = {
 const SEND_ICONS = { send: <ArrowUpIcon />, wait: <SpinnerIcon /> }
 
 const HOLD_ICONS = { record: <MicrophoneIcon />, send: <ArrowUpIcon />, lock: <LockIcon /> }
-/** Après l'envoi d'un texte, la flèche redevient micro sous le doigt : un double clic ne doit pas enregistrer. */
+/** Once a text is sent, the arrow turns back into a microphone under the finger: a double click must not record. */
 const AFTER_TEXT = 500
 
-/** Plus court, c'est un toucher : on enregistre quand le doigt se lève, en mains libres. Plus long, on maintient pour parler. */
+/** Shorter, it is a tap: recording starts when the finger lifts, hands-free. Longer, the person holds to talk. */
 const PRESS = 200
-/** Un doigt qui glisse déjà veut annuler ou verrouiller : on n'attend pas la fin du délai. */
+/** A finger that is already sliding wants to cancel or lock: no need to wait for the end of the delay. */
 const MOVED = 12
 
 const CANCEL_DISTANCE = 110
-/** Un balayage vif annule aussi, même court. En pixels par milliseconde. */
+/** A quick flick cancels too, even a short one. In pixels per millisecond. */
 const FLICK = 0.4
 const FLICK_DISTANCE = 24
 const LOCK_DISTANCE = 70
-/** Il faut redescendre un peu pour quitter le cadenas : un doigt qui tremble ne le fait pas clignoter. */
+/** The finger has to go down a little to leave the lock: a shaky one does not make it blink. */
 const LOCK_SLACK = 16
 
-/** Vers un côté sans action, le bouton résiste au lieu de rester figé : on sent que le geste est compris. */
+/** Towards a side with no action, the button resists instead of staying still: the gesture feels understood. */
 const resist = (distance: number) => distance / (1.5 + distance / 20)
 
 const vibrate = () => {
@@ -75,13 +75,13 @@ export function VoiceRecorder({ onSend, children, onSendText, maxDuration = 300_
   const sentAt = useRef(-Infinity)
   const writing = view === 'idle' && Boolean(onSendText)
   const sendText = {
-    // Le champ garde le focus : le clavier du téléphone reste ouvert pour la suite.
+    // The field keeps the focus: the phone keyboard stays open for what comes next.
     onMouseDown: (event: MouseEvent) => event.preventDefault(),
     onClick: (event: MouseEvent) => {
       sentAt.current = event.timeStamp
       if (onSendText) onSendText()
       if (sounds) void playSound('send')
-      // Au clavier, on revient au champ : un deuxième Entrée lancerait le micro.
+      // With the keyboard, go back to the field: a second Enter would start the microphone.
       if (event.detail === 0) root.current?.querySelector<HTMLElement>('[data-voice-idle] :is(input, textarea, [contenteditable])')?.focus()
     },
   }
@@ -98,7 +98,7 @@ export function VoiceRecorder({ onSend, children, onSendText, maxDuration = 300_
   return (
     <div ref={root} role="group" aria-label={labels.recorder} data-voice-recorder="" data-view={view} data-armed={held && armed} data-error={error !== null} data-used={status !== 'idle' || outcome !== null || error !== null} className={className} onKeyDown={ignoreRepeat} onPointerUpCapture={sounds ? primeSounds : undefined} onClickCapture={sounds ? primeSounds : undefined}>
       <div data-voice-bar="">
-        {/* Le champ reste monté : un texte commencé est toujours là après le message vocal. */}
+        {/* The field stays mounted: text already typed is still there after the voice message. */}
         <div data-voice-idle="" hidden={view !== 'idle'}>
           {children}
         </div>
@@ -158,12 +158,12 @@ export function VoiceRecorder({ onSend, children, onSendText, maxDuration = 300_
   )
 }
 
-/** Toucher pour parler en mains libres. Ou maintenir pour parler, glisser pour annuler, monter pour verrouiller. */
+/** Tap to talk hands-free. Or hold to talk, slide to cancel, slide up to lock. */
 function useHoldGesture(recorder: Recorder, root: React.RefObject<HTMLDivElement | null>, sounds: boolean) {
-  /** Le doigt est posé, mais on ne sait pas encore si c'est un toucher ou un maintien. */
+  /** The finger is down, but it is too early to tell a tap from a hold. */
   const waiting = useRef<ReturnType<typeof setTimeout> | null>(null)
   const origin = useRef<{ x: number; y: number; rtl: boolean } | null>(null)
-  /** Le bouton est dans le cadenas : lâcher verrouille. Avant, rien ne se décide à la place de la personne. */
+  /** The button is in the lock: letting go locks. Nothing is decided before the person lets go. */
   const [armed, setArmed] = useState(false)
   const isArmed = useRef(false)
   const arm = (next: boolean) => {
@@ -174,10 +174,10 @@ function useHoldGesture(recorder: Recorder, root: React.RefObject<HTMLDivElement
     vibrate()
     if (sounds) void playSound('lock')
   }
-  /** Le dernier tronçon du geste : sa vitesse dit l'intention, mieux que la moyenne. */
+  /** The last stretch of the gesture: its speed shows the intention better than the average. */
   const recent = useRef({ back: 0, time: 0, speed: 0 })
 
-  // L'onde du bouton suit la voix. Écrite dans le DOM : React n'a pas à suivre à 60 images par seconde.
+  // The ring of the button follows the voice. Written to the DOM: React does not have to keep up 60 times a second.
   useEffect(() => {
     let frame = 0
     let shown = 0
@@ -186,7 +186,7 @@ function useHoldGesture(recorder: Recorder, root: React.RefObject<HTMLDivElement
       const time = performance.now()
       shown += (recorder.level() - shown) * (1 - Math.exp((before - time) / 60))
       before = time
-      // Sur le bouton seul : posée sur la racine, elle ferait recalculer le style de tous ses enfants.
+      // On the button only: set on the root, it would make the browser restyle all its children.
       root.current?.querySelector<HTMLElement>('[data-voice-microphone]')?.style.setProperty('--voice-level', shown.toFixed(3))
       frame = requestAnimationFrame(draw)
     }
@@ -202,7 +202,7 @@ function useHoldGesture(recorder: Recorder, root: React.RefObject<HTMLDivElement
     }
   }, [recorder, root])
 
-  /** Rend `true` si on attendait encore de savoir. */
+  /** Returns `true` if it was still too early to tell. */
   const stopWaiting = () => {
     if (waiting.current === null) return false
     clearTimeout(waiting.current)
@@ -230,7 +230,7 @@ function useHoldGesture(recorder: Recorder, root: React.RefObject<HTMLDivElement
     armed,
     onPointerDown(event: PointerEvent<HTMLButtonElement>) {
       if (event.button !== 0 || !event.isPrimary) return
-      // Le bouton garde le doigt même quand il en sort.
+      // The button keeps the finger, even outside its box.
       event.currentTarget.setPointerCapture(event.pointerId)
       drag(0, 0)
       origin.current = { x: event.clientX, y: event.clientY, rtl: getComputedStyle(event.currentTarget).direction === 'rtl' }
@@ -256,7 +256,7 @@ function useHoldGesture(recorder: Recorder, root: React.RefObject<HTMLDivElement
       const up = -y
       const passed = event.timeStamp - recent.current.time
       if (passed >= 30) recent.current = { back, time: event.timeStamp, speed: (back - recent.current.back) / passed }
-      // Un seul geste à la fois : celui qui va le plus loin gagne.
+      // One gesture at a time: the one that goes furthest wins.
       const cancelling = Math.abs(back) > Math.abs(up)
       arm(!cancelling && up >= LOCK_DISTANCE - (isArmed.current ? LOCK_SLACK : 0))
       if (cancelling) drag((back > 0 ? back : -resist(-back)) * toward, 0)
@@ -275,7 +275,7 @@ function useHoldGesture(recorder: Recorder, root: React.RefObject<HTMLDivElement
         return
       }
       const back = (event.clientX - origin.current.x) * (origin.current.rtl ? 1 : -1)
-      // Un doigt arrêté avant d'être levé n'a plus de vitesse.
+      // A finger that stopped before lifting has no speed left.
       const flicked = back > FLICK_DISTANCE && recent.current.speed > FLICK && event.timeStamp - recent.current.time < 100
       const locking = isArmed.current
       end()
@@ -285,19 +285,19 @@ function useHoldGesture(recorder: Recorder, root: React.RefObject<HTMLDivElement
         recorder.cancel()
       } else recorder.letGo()
     },
-    // Le système reprend le doigt (notification, appel) : on garde l'enregistrement.
+    // The system takes the finger back (notification, call): keep the recording.
     onPointerCancel() {
       if (!origin.current) return
       end()
       if (stopWaiting()) coolMicrophone()
       else recorder.lock()
     },
-    // Clavier et lecteur d'écran : pas de doigt posé, on démarre en mains libres.
-    // `detail` vaut 0 quand le clic ne vient pas d'un pointeur.
+    // Keyboard and screen reader: no finger down, so start hands-free.
+    // `detail` is 0 when the click does not come from a pointer.
     onClick(event: MouseEvent) {
       if (event.detail === 0) void recorder.start(false)
     },
-    // Sur téléphone, un appui long ouvrirait le menu du navigateur.
+    // On a phone, a long press would open the browser menu.
     onContextMenu(event: { preventDefault: () => void }) {
       event.preventDefault()
     },

@@ -1,21 +1,21 @@
-/* De petits sons, fabriqués sur place : aucun fichier à charger.
-   Ceux du départ et du cadenas sont joués pendant que le micro écoute : `hideSounds` les efface du message. */
+/* Small sounds, made on the spot: no file to load.
+   Those of the start and of the lock play while the microphone listens: `hideSounds` removes them from the message. */
 
-/** Chaque note glisse d'une fréquence à l'autre : de, vers, départ et durée en secondes. */
+/** Each note slides from one frequency to another: from, to, start and length in seconds. */
 type Note = [from: number, to: number, at: number, length: number]
 
 const SOUNDS = {
-  /** Deux notes qui montent : à toi. Aiguës, au-dessus du gros de la voix : on peut les effacer sans l'abîmer. */
+  /** Two rising notes: your turn. High, above most of the voice: they can be removed without hurting it. */
   start: [
     [1319, 1319, 0, 0.05],
     [1976, 1976, 0.045, 0.065],
   ],
-  /** Un déclic : tu peux lâcher. */
+  /** A click: you can let go. */
   lock: [
     [1976, 1976, 0, 0.035],
     [2637, 2637, 0.04, 0.045],
   ],
-  /** Les mêmes, à l'envers : c'est fini. */
+  /** The same ones, backwards: it is over. */
   stop: [
     [1976, 1976, 0, 0.06],
     [1319, 1319, 0.05, 0.08],
@@ -31,26 +31,26 @@ const SOUNDS = {
 export type SoundName = keyof typeof SOUNDS
 
 const VOLUME = 0.12
-/** L'oreille entend mieux l'aigu : à volume égal, ces sons paraîtraient plus forts que les autres. */
+/** Ears are more sensitive to high notes: at the same volume, these sounds would seem louder than the others. */
 const QUIETER: Partial<Record<SoundName, number>> = { start: 0.07, stop: 0.07, lock: 0.04 }
 
-/** Combien on creuse autour d'une note, en décibels, et sur quelle largeur. */
+/** How deep to dig around a note, in decibels, and how wide. */
 const DEPTH = -40
 const WIDTH = 14
-/** Le son traîne dans la pièce : on creuse encore un peu après lui. */
+/** The sound lingers in the room: keep digging a little after it. */
 const TAIL = 0.2
 
 let own: AudioContext | null = null
-/** Le micro ouvert : son moteur est déjà autorisé, et déjà dans le bon mode sur iPhone et iPad. */
+/** The open microphone: its engine is already allowed, and already in the right mode on iPhone and iPad. */
 let live: { context: AudioContext; filters: Map<number, BiquadFilterNode> } | null = null
 let rest: ReturnType<typeof setTimeout> | undefined
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
- * Fait passer le micro par des filtres, un par note jouée pendant qu'il écoute.
- * Sans effet en temps normal, ils se creusent le temps d'un son : il disparaît du message, la voix reste.
- * On peut donc enregistrer dès la première seconde, sans attendre la fin du son.
+ * Sends the microphone through filters, one for each note played while it listens.
+ * They do nothing most of the time, and dig in while a sound plays: it disappears from the message, the voice stays.
+ * So recording can start at once, without waiting for the end of the sound.
  */
 export function hideSounds(context: AudioContext, microphone: AudioNode) {
   const filters = new Map<number, BiquadFilterNode>()
@@ -74,11 +74,11 @@ export const forgetMicrophone = (context: AudioContext) => {
 
 const settle = (after: number) => {
   clearTimeout(rest)
-  // Au repos, on rend le haut-parleur : sur iPhone, un moteur ouvert gêne la lecture des messages.
+  // At rest, give the speaker back: on iPhone, an open engine disturbs the playback of messages.
   rest = setTimeout(() => void own?.suspend().catch(() => {}), after)
 }
 
-/** À appeler pendant un clic ou un doigt levé : le son d'envoi, qui vient plus tard, sera autorisé. */
+/** Call it during a click or when a finger lifts: the sending sound, which comes later, will be allowed. */
 export function primeSounds() {
   if (typeof AudioContext === 'undefined') return
   own ??= new AudioContext()
@@ -86,17 +86,17 @@ export function primeSounds() {
   settle(1000)
 }
 
-/** Joue un son, ou rien si le navigateur n'en veut pas. */
+/** Plays a sound, or nothing if the browser does not want it. */
 export async function playSound(name: SoundName) {
   if (typeof AudioContext === 'undefined') return
   try {
     const filters = live?.filters
     const context = live?.context ?? (own ??= new AudioContext())
     if (context === own) clearTimeout(rest)
-    // Avant le premier vrai geste, le navigateur peut refuser. Un son en retard serait pire que pas de son.
+    // Before the first real gesture, the browser may refuse. A late sound would be worse than none.
     if (context.state !== 'running') await Promise.race([context.resume(), wait(250)])
     if (context.state !== 'running') return
-    // Un court instant d'avance, pour que les filtres soient creusés avant la première note.
+    // A short moment ahead, so that the filters are deep before the first note.
     const now = context.currentTime + (filters ? 0.02 : 0.005)
     let end = 0
     for (const [from, to, at, length] of SOUNDS[name]) {
@@ -104,7 +104,7 @@ export async function playSound(name: SoundName) {
       const volume = context.createGain()
       note.frequency.setValueAtTime(from, now + at)
       note.frequency.exponentialRampToValueAtTime(to, now + at + length)
-      // Une montée et une descente douces : sans elles, on entend un clic.
+      // A soft rise and fall: without them, a click can be heard.
       volume.gain.setValueAtTime(0.0001, now + at)
       volume.gain.exponentialRampToValueAtTime(QUIETER[name] ?? VOLUME, now + at + 0.012)
       volume.gain.exponentialRampToValueAtTime(0.0001, now + at + length)
@@ -116,11 +116,11 @@ export async function playSound(name: SoundName) {
       if (!hole) continue
       hole.cancelScheduledValues(context.currentTime)
       hole.setTargetAtTime(DEPTH, context.currentTime, 0.003)
-      // Des écouteurs sans fil ajoutent leur propre retard.
+      // Wireless earphones add a delay of their own.
       hole.setTargetAtTime(0, now + at + length + TAIL + (context.outputLatency || 0), 0.03)
     }
     if (context === own) settle(end * 1000 + 300)
   } catch {
-    // Un son décoratif ne doit jamais empêcher d'enregistrer.
+    // A decorative sound must never prevent recording.
   }
 }

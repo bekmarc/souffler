@@ -1,4 +1,4 @@
-/* Un seul son à la fois dans la page, et aucun pendant que le micro écoute. */
+/* One sound at a time on the page, and none while the microphone listens. */
 
 type SessionType = 'auto' | 'playback' | 'play-and-record'
 
@@ -7,8 +7,8 @@ const getSession = () => (typeof navigator === 'undefined' ? undefined : (naviga
 let recordings = 0
 
 /**
- * Sur iPhone et iPad, la page reste en mode micro après un enregistrement : la première lecture est alors muette.
- * On annonce donc ce qu'on va faire. Ailleurs, ce réglage n'existe pas et rien ne change.
+ * On iPhone and iPad, the page stays in microphone mode after a recording: the first playback is then silent.
+ * So we say what we are about to do. Elsewhere, this setting does not exist and nothing changes.
  */
 export function setSession(type: SessionType) {
   if (type === 'play-and-record') recordings++
@@ -17,13 +17,13 @@ export function setSession(type: SessionType) {
   try {
     session.type = type
   } catch {
-    // Un navigateur qui refuse garde son réglage habituel.
+    // A browser that refuses keeps its usual setting.
   }
 }
 
 /**
- * Toujours sur iPhone et iPad : un son chargé en mode micro reste muet à sa première lecture. On le recharge, au même endroit.
- * À appeler pendant le geste, avec le numéro rendu la fois d'avant (0 au début) ; rend le nouveau.
+ * Still on iPhone and iPad: a sound loaded in microphone mode stays silent the first time it plays. Reload it, at the same place.
+ * Call it during the gesture, with the number returned the time before (0 at first); it returns the new one.
  */
 export function refresh(audio: HTMLAudioElement, seen: number) {
   if (seen === recordings || !getSession()) return seen
@@ -38,7 +38,7 @@ export function refresh(audio: HTMLAudioElement, seen: number) {
 
 let current: (() => void) | null = null
 
-/** Arrête le son en cours. `stop` sera appelé quand un autre prendra la place. */
+/** Stops the sound that is playing. `stop` will be called when another one takes its place. */
 export function takeTurn(stop: () => void) {
   if (current !== stop) current?.()
   current = stop
@@ -46,7 +46,7 @@ export function takeTurn(stop: () => void) {
 }
 
 export function leaveTurn(stop: () => void) {
-  // Un autre son a pu prendre la place : on ne touche pas à son réglage.
+  // Another sound may have taken its place: leave its setting alone.
   if (current !== stop) return
   current = null
   setSession('auto')

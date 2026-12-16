@@ -1,0 +1,71 @@
+# Souffler
+
+[English](README.md)
+
+Messages vocaux pour React : maintenir pour parler, glisser pour annuler,
+réécouter, envoyer.
+
+Une barre d’enregistrement pour les messageries, un rond pour les assistants, et
+un lecteur de messages. Aucune dépendance à part React.
+
+> Pas encore publié sur npm.
+
+## Utilisation
+
+```tsx
+import { VoicePlayer, VoiceRecorder, frenchLabels } from 'souffler'
+import type { Recording } from 'souffler'
+import { useState } from 'react'
+
+function Chat() {
+  const [messages, setMessages] = useState<Recording[]>([])
+  return (
+    <>
+      {messages.map((message, i) => (
+        <VoicePlayer key={i} labels={frenchLabels} src={message.blob} duration={message.duration} peaks={message.peaks} />
+      ))}
+      <VoiceRecorder labels={frenchLabels} onSend={(message) => setMessages([...messages, message])} />
+    </>
+  )
+}
+```
+
+Dans une vraie application, envoie le fichier dans `onSend` et rends la
+promesse : si elle échoue, le message est gardé et la personne peut réessayer.
+Garde `duration` et `peaks` avec le fichier, le lecteur en a besoin.
+
+## Composants
+
+| | |
+| --- | --- |
+| `<VoiceRecorder>` | La barre. Maintenir pour parler, ou toucher pour parler en mains libres. Place ton champ de texte à l’intérieur. |
+| `<VoiceOrb>` | Le rond. Toucher pour parler, toucher pour envoyer. Il joue la réponse (`reply`), et un toucher l’interrompt. |
+| `<VoicePlayer>` | Lit un message : vitesse, glissement sur l’onde, cinq animations ou la tienne. |
+
+Chaque prop est décrite dans la documentation, dans `website`.
+
+## Bon à savoir
+
+- Le micro exige HTTPS, sauf sur `localhost`.
+- Le format dépend du navigateur (WebM, MP4 ou Ogg). Lis-le dans `blob.type`.
+- Les textes sont en anglais par défaut. `frenchLabels` est fourni, ou donne les tiens.
+- Les couleurs sont des variables CSS : `--voice-accent`, `--voice-on-accent`,
+  `--voice-surface`, `--voice-text`, `--voice-muted`, `--voice-danger`.
+- Essayé à la main sur un iPad seulement. Pas encore sur un iPhone ni un téléphone Android.
+
+## Développement
+
+```sh
+npm install
+npm run dev      # la documentation, sur http://localhost:5185
+npm test
+npm run build
+```
+
+## Merci
+
+À [Sonner](https://github.com/emilkowalski/sonner) et
+[Vaul](https://github.com/emilkowalski/vaul), d’Emil Kowalski, dont les
+composants et la documentation ont inspiré ceux-ci.
+
+MIT

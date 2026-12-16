@@ -5,10 +5,10 @@ export type SpeakerStatus =
   | 'idle'
   | 'loading'
   | 'speaking'
-  | 'blocked' // le navigateur attend un geste avant de laisser sortir du son
+  | 'blocked' // the browser waits for a gesture before letting any sound out
   | 'failed'
 
-/** Joue la réponse de l'assistant, et mesure son volume pour l'animation. */
+/** Plays the reply of the assistant, and measures its volume for the animation. */
 export function createSpeaker(onEnd: () => void) {
   let status: SpeakerStatus = 'idle'
   const listeners = new Set<() => void>()
@@ -40,7 +40,7 @@ export function createSpeaker(onEnd: () => void) {
   const open = (src: string | Blob, readable: boolean) => {
     const audio = new Audio()
     const url = typeof src === 'string' ? src : URL.createObjectURL(src)
-    // Sans cette demande, le volume d'un fichier venu d'un autre site serait illisible, et son son coupé.
+    // Without this request, the volume of a file from another site could not be read, and its sound would be cut.
     if (typeof src === 'string' && readable) audio.crossOrigin = 'anonymous'
     audio.src = url
 
@@ -64,7 +64,7 @@ export function createSpeaker(onEnd: () => void) {
       if (element !== audio) return
       clean()
       measure = null
-      // Le site n'autorise pas la lecture du volume : on joue quand même, avec un mouvement imité.
+      // The site does not allow reading the volume: play anyway, with an imitated movement.
       if (typeof src === 'string' && readable) return open(src, false)
       stop()
       set('failed')
@@ -90,7 +90,7 @@ export function createSpeaker(onEnd: () => void) {
       return () => void listeners.delete(listener)
     },
     getStatus: () => status,
-    /** À appeler pendant un geste : les navigateurs n'ouvrent le son qu'à ce moment-là. */
+    /** Call it during a gesture: browsers only open the sound at that moment. */
     unlock: () => {
       context ??= new AudioContext()
       if (context.state !== 'running') void context.resume()
@@ -101,16 +101,16 @@ export function createSpeaker(onEnd: () => void) {
       set('loading')
       open(src, true)
     },
-    /** Après un geste, quand le navigateur avait bloqué le son. */
+    /** After a gesture, when the browser had blocked the sound. */
     retry: () => {
       if (element) start(element, stopAndTell)
     },
-    /** Coupe la parole, et prévient l'application. */
+    /** Cuts the reply short, and tells the app. */
     interrupt: () => {
       stopAndTell()
       if (status === 'failed') set('idle')
     },
-    /** Au démontage : coupe sans prévenir. */
+    /** On unmount: cuts without telling anyone. */
     destroy: () => {
       stop()
       void context?.close()

@@ -1,15 +1,15 @@
-/* Les animations du grand rond. Mêmes règles que celles de l'onde, sur un carré. */
+/* The animations of the orb. Same rules as those of the wave, on a square. */
 
 import type { WaveDraw, WaveFrame } from './waves'
 
-/** Le disque central : l'icône est posée dessus, il ne descend jamais sous cette taille. */
+/** The disc in the middle: the icon sits on it, so it never gets smaller than this. */
 const disc = ({ context, width, height }: WaveFrame, radius: number) => {
   context.beginPath()
   context.arc(width / 2, height / 2, radius, 0, Math.PI * 2)
   context.fill()
 }
 
-/** Une goutte qui se déforme, avec deux voiles autour. */
+/** A drop that changes shape, with two veils around it. */
 const blob: WaveDraw = ({ context, width, height, time, voice, calm }) => {
   const strength = Math.sqrt(voice)
   const clock = calm ? 0 : time
@@ -24,7 +24,7 @@ const blob: WaveDraw = ({ context, width, height, time, voice, calm }) => {
     context.beginPath()
     for (let i = 0; i < 90; i++) {
       const angle = (i / 90) * Math.PI * 2
-      // Trois ondulations entières par tour : la goutte se referme sans cassure.
+      // Three whole ripples per turn: the drop closes without a crease.
       const shape = 0.5 * Math.sin(angle * 3 + clock / speed) + 0.3 * Math.sin(angle * 5 - clock / (speed * 0.7)) + 0.2 * Math.sin(angle * 2 + clock / (speed * 0.5))
       const reach = radius * (1 + wobble * shape)
       context.lineTo(width / 2 + Math.cos(angle) * reach, height / 2 + Math.sin(angle) * reach)
@@ -34,7 +34,7 @@ const blob: WaveDraw = ({ context, width, height, time, voice, calm }) => {
   }
 }
 
-/** Des rayons tout autour, comme un soleil. */
+/** Rays all around, like a sun. */
 const rays: WaveDraw = (frame) => {
   const { context, width, height, time, voice, calm } = frame
   const strength = Math.sqrt(voice)
@@ -55,7 +55,7 @@ const rays: WaveDraw = (frame) => {
   }
 }
 
-/** Des cercles qui s'éloignent du centre. */
+/** Circles moving away from the centre. */
 const rings: WaveDraw = (frame) => {
   const { context, width, height, time, voice, calm } = frame
   const strength = Math.sqrt(voice)

@@ -7,7 +7,7 @@ import type { Microphone, Recording, RecorderOptions } from '../src/recorder.ts'
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
 let clock = 0
 
-/** Avance l'horloge et les minuteurs ensemble, puis laisse finir les promesses. */
+/** Moves the clock and the timers together, then lets promises finish. */
 const wait = async (ms: number) => {
   for (let left = ms; left > 0; left -= 20) {
     clock += Math.min(20, left)
@@ -45,7 +45,7 @@ function setup(options: Partial<RecorderOptions> & { level?: number; review?: bo
   return { recorder, sent, microphone, closed: () => closed, lose: () => lose(), status: () => recorder.getState().status }
 }
 
-test('maintenir puis relâcher envoie le message et éteint le micro', async () => {
+test('holding then letting go sends the message and turns the microphone off', async () => {
   const { recorder, sent, closed, status } = setup()
   await recorder.start(true)
   assert.equal(status(), 'recording')
@@ -59,7 +59,7 @@ test('maintenir puis relâcher envoie le message et éteint le micro', async () 
   assert.equal(status(), 'idle')
 })
 
-test('un appui bref passe en mains libres au lieu d’envoyer un message vide', async () => {
+test('a quick press goes hands-free instead of sending an empty message', async () => {
   const { recorder, sent, status } = setup()
   await recorder.start(true)
   await wait(100)
@@ -70,7 +70,7 @@ test('un appui bref passe en mains libres au lieu d’envoyer un message vide', 
   assert.equal(sent.length, 0)
 })
 
-test('lâcher pendant la demande d’autorisation continue en mains libres', async () => {
+test('letting go during the permission question carries on hands-free', async () => {
   let allow: (microphone: Microphone) => void = () => {}
   const { recorder, microphone, status } = setup({ openMicrophone: () => new Promise((resolve) => (allow = resolve)) })
   const started = recorder.start(true)
@@ -82,7 +82,7 @@ test('lâcher pendant la demande d’autorisation continue en mains libres', asy
   assert.equal(recorder.getState().locked, true)
 })
 
-test('annuler pendant la demande éteint le micro dès qu’il s’ouvre', async () => {
+test('cancelling during the question turns the microphone off as soon as it opens', async () => {
   let allow: (microphone: Microphone) => void = () => {}
   const { recorder, microphone, closed, status } = setup({ openMicrophone: () => new Promise((resolve) => (allow = resolve)) })
   const started = recorder.start(true)
@@ -93,7 +93,7 @@ test('annuler pendant la demande éteint le micro dès qu’il s’ouvre', async
   assert.equal(closed(), 1)
 })
 
-test('annuler jette tout, sans rien envoyer', async () => {
+test('cancelling drops everything and sends nothing', async () => {
   const { recorder, sent, closed, status } = setup()
   await recorder.start(true)
   await wait(900)
@@ -105,7 +105,7 @@ test('annuler jette tout, sans rien envoyer', async () => {
   assert.equal(closed(), 1)
 })
 
-test('arrêter fait réécouter, puis envoyer', async () => {
+test('stopping lets people listen, then send', async () => {
   const { recorder, sent, status } = setup()
   await recorder.start(false)
   await wait(900)
@@ -117,7 +117,7 @@ test('arrêter fait réécouter, puis envoyer', async () => {
   assert.equal(status(), 'idle')
 })
 
-test('reviewFirst : relâcher fait réécouter', async () => {
+test('reviewFirst: letting go lets people listen', async () => {
   const { recorder, sent, status } = setup({ review: true })
   await recorder.start(true)
   await wait(900)
@@ -127,7 +127,7 @@ test('reviewFirst : relâcher fait réécouter', async () => {
   assert.equal(sent.length, 0)
 })
 
-test('un envoi raté garde le message, et on peut réessayer', async () => {
+test('a failed send keeps the message, and can be tried again', async () => {
   let online = false
   let received: Recording | undefined
   const { recorder, status } = setup({
@@ -149,7 +149,7 @@ test('un envoi raté garde le message, et on peut réessayer', async () => {
   assert.equal(status(), 'idle')
 })
 
-test('deux appuis sur Envoyer n’envoient qu’une fois', async () => {
+test('pressing Send twice sends once', async () => {
   let calls = 0
   const { recorder } = setup({ onSend: async () => void calls++ })
   await recorder.start(false)
@@ -158,7 +158,7 @@ test('deux appuis sur Envoyer n’envoient qu’une fois', async () => {
   assert.equal(calls, 1)
 })
 
-test('la durée maximale arrête sans envoyer', async () => {
+test('the maximum duration stops without sending', async () => {
   const { recorder, sent, status } = setup({ max: 1000 })
   await recorder.start(true)
   await wait(1500)
@@ -169,7 +169,7 @@ test('la durée maximale arrête sans envoyer', async () => {
   assert.equal(sent.length, 0)
 })
 
-test('un micro débranché garde ce qui a été dit', async () => {
+test('an unplugged microphone keeps what was said', async () => {
   const { recorder, lose, status } = setup()
   await recorder.start(false)
   await wait(900)
@@ -179,7 +179,7 @@ test('un micro débranché garde ce qui a été dit', async () => {
   assert.equal(recorder.getState().recording?.duration, 900)
 })
 
-test('un micro muet est signalé', async () => {
+test('a muted microphone is reported', async () => {
   const { recorder } = setup({ level: 0 })
   await recorder.start(false)
   await wait(2000)
@@ -188,7 +188,7 @@ test('un micro muet est signalé', async () => {
   assert.equal(recorder.getState().silent, true)
 })
 
-test('chaque panne du micro a son erreur', async () => {
+test('every microphone failure has its own error', async () => {
   for (const [name, error] of [
     ['NotAllowedError', 'denied'],
     ['NotFoundError', 'no-microphone'],
@@ -202,7 +202,7 @@ test('chaque panne du micro a son erreur', async () => {
   }
 })
 
-test('un fichier vide est une erreur, pas un message', async () => {
+test('an empty file is an error, not a message', async () => {
   const { recorder, sent, status } = setup({ size: 0 })
   await recorder.start(true)
   await wait(900)
@@ -213,13 +213,13 @@ test('un fichier vide est une erreur, pas un message', async () => {
   assert.equal(sent.length, 0)
 })
 
-test('resample garde les sommets, et allonge les messages courts', () => {
+test('resample keeps the peaks, and stretches short messages', () => {
   assert.deepEqual(resample([0.1, 0.9, 0.2, 0.3], 2), [0.9, 0.3])
   assert.deepEqual(resample([0.4, 0.8], 4), [0.4, 0.4, 0.8, 0.8])
   assert.deepEqual(resample([], 2), [0, 0])
 })
 
-test('une voix normale remplit l’onde, une pièce calme la laisse plate', () => {
+test('a normal voice fills the wave, a quiet room leaves it flat', () => {
   assert.equal(loudness(0), 0)
   assert.equal(loudness(0.001), 0)
   assert.ok(loudness(0.03) > 0.6)
@@ -231,7 +231,7 @@ test('formatTime', () => {
   assert.equal(formatTime(65_900), '1:05')
 })
 
-test('la fin de chaque message est connue, pour être annoncée', async () => {
+test('the way each message ended is known, so that it can be announced', async () => {
   const { recorder } = setup()
   await recorder.start(false)
   await wait(900)
@@ -243,7 +243,7 @@ test('la fin de chaque message est connue, pour être annoncée', async () => {
   assert.equal(recorder.getState().outcome, 'discarded')
 })
 
-test('les dix dernières secondes sont signalées', async () => {
+test('the last ten seconds are reported', async () => {
   const { recorder } = setup({ max: 12_000 })
   await recorder.start(false)
   await wait(1500)
@@ -254,7 +254,7 @@ test('les dix dernières secondes sont signalées', async () => {
   assert.equal(recorder.getState().ending, false)
 })
 
-test('la lecture sort du mode micro, sans toucher au son qui a pris la place', () => {
+test('playing leaves the microphone mode, without touching the sound that took over', () => {
   const session = { type: 'auto' }
   Object.defineProperty(navigator, 'audioSession', { value: session, configurable: true })
   const first = () => {}
@@ -263,7 +263,7 @@ test('la lecture sort du mode micro, sans toucher au son qui a pris la place', (
   takeTurn(first)
   assert.equal(session.type, 'playback')
   takeTurn(second)
-  // L'événement « pause » du premier arrive après le départ du second.
+  // The “pause” event of the first one comes after the second one started.
   leaveTurn(first)
   assert.equal(session.type, 'playback')
   leaveTurn(second)

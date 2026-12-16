@@ -1,59 +1,59 @@
-/* Le moteur de l'enregistreur. Il ne connaît ni React ni le navigateur : on lui
-   donne de quoi ouvrir un micro, il décide de ce qui se passe ensuite. */
+/* The engine of the recorder. It knows neither React nor the browser: it is given
+   a way to open a microphone, and decides what happens next. */
 
 export type Recording = {
   blob: Blob
-  /** En millisecondes. Mesurée par nous : les fichiers WebM n'indiquent pas toujours la leur. */
+  /** In milliseconds. Measured by us: WebM files do not always contain theirs. */
   duration: number
-  /** Le volume au fil du temps, de 0 à 1. À garder avec le message pour dessiner son onde. */
+  /** The volume over time, from 0 to 1. Save it with the message to draw its wave. */
   peaks: number[]
 }
 
 export type RecorderError =
-  | 'denied' // la personne, ou le navigateur, refuse le micro
-  | 'no-microphone' // aucun micro branché
-  | 'unsupported' // navigateur trop ancien, ou page sans HTTPS
-  | 'failed' // micro pris par une autre application, ou panne
-  | 'send' // l'envoi a échoué, le message est gardé
+  | 'denied' // the person, or the browser, refuses the microphone
+  | 'no-microphone' // no microphone plugged in
+  | 'unsupported' // browser too old, or page without HTTPS
+  | 'failed' // microphone used by another app, or broken
+  | 'send' // sending failed, the message is kept
 
 export type RecorderState = {
   status: 'idle' | 'requesting' | 'recording' | 'review' | 'sending'
-  /** L'enregistrement continue sans garder le doigt posé. */
+  /** Recording goes on without a finger on the button. */
   locked: boolean
-  /** Rien entendu depuis le début : micro coupé, ou mauvais micro. */
+  /** Nothing heard since the start: microphone muted, or the wrong one. */
   silent: boolean
-  /** Il reste moins de dix secondes. */
+  /** Less than ten seconds left. */
   ending: boolean
-  /** Comment le dernier message s'est terminé. Sert à l'annoncer aux lecteurs d'écran. */
+  /** How the last message ended. Used to tell screen readers. */
   outcome: 'sent' | 'discarded' | null
   error: RecorderError | null
   recording: Recording | null
 }
 
 export type Microphone = {
-  /** Volume du moment, de 0 à 1. */
+  /** Current volume, from 0 to 1. */
   level: () => number
-  /** Termine l'enregistrement et rend le fichier. */
+  /** Ends the recording and returns the file. */
   stop: () => Promise<Blob>
-  /** Éteint le micro. Peut être appelé plusieurs fois. */
+  /** Turns the microphone off. Can be called several times. */
   close: () => void
 }
 
 export type RecorderOptions = {
-  /** `onLost` : le micro a disparu en cours de route (débranché, appel entrant). */
+  /** `onLost`: the microphone disappeared along the way (unplugged, incoming call). */
   openMicrophone: (onLost: () => void) => Promise<Microphone>
   onSend: (recording: Recording) => void | Promise<void>
   maxDuration: () => number
-  /** Faire réécouter avant d'envoyer, même en relâchant le bouton. */
+  /** Listen again before sending, even when letting go of the button. */
   reviewFirst: () => boolean
   now?: () => number
 }
 
-/** Un volume toutes les 60 ms : assez pour une onde vivante. */
+/** One volume every 60 ms: enough for a lively wave. */
 export const SAMPLE = 60
-/** En dessous, c'est un appui bref : on passe en mains libres au lieu d'envoyer un message vide. */
+/** Below this, it is a quick press: go hands-free instead of sending an empty message. */
 export const HOLD = 350
-/** Le compte à rebours de la fin. */
+/** The countdown at the end. */
 export const COUNTDOWN = 10_000
 const SILENCE_DELAY = 2500
 const SILENCE_LEVEL = 0.01
@@ -82,7 +82,7 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
   let peaks: number[] = []
   let heard = false
   let stopping = false
-  // Chaque enregistrement a son numéro. Une réponse tardive d'un ancien est ignorée.
+  // Each recording has its number. A late answer from an old one is ignored.
   let take = 0
 
   const elapsed = () => (state.status === 'recording' ? Math.min(now() - startedAt, maxDuration()) : (state.recording?.duration ?? 0))
@@ -96,13 +96,13 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
 
   const tick = () => {
     const level = Math.min(1, Math.max(0, microphone?.level() ?? 0))
-    // Un onglet en arrière-plan ralentit les minuteurs : on comble les volumes manqués.
+    // A background tab slows timers down: fill in the missed volumes.
     while (peaks.length * SAMPLE < elapsed()) peaks.push(level)
     if (level > SILENCE_LEVEL) heard = true
     const silent = !heard && elapsed() > SILENCE_DELAY
     const ending = maxDuration() > COUNTDOWN && maxDuration() - elapsed() <= COUNTDOWN
     if (silent !== state.silent || ending !== state.ending) set({ silent, ending })
-    // Au bout du temps permis, on s'arrête sans jamais envoyer tout seul.
+    // When time is up, stop, but never send on its own.
     if (elapsed() >= maxDuration()) void finish(false)
   }
 
@@ -130,7 +130,7 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
     if (!state.locked && (state.status === 'recording' || state.status === 'requesting')) set({ locked: true })
   }
 
-  /** `held` : un doigt est posé sur le bouton. Sinon, on est tout de suite en mains libres. */
+  /** `held`: a finger is on the button. Otherwise, hands-free right away. */
   const start = async (held: boolean) => {
     if (state.status !== 'idle') return
     const mine = ++take
@@ -139,7 +139,7 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
       const opened = await openMicrophone(() => {
         if (mine === take) void finish(false)
       })
-      // Annulé pendant la demande d'autorisation : on éteint le micro aussitôt.
+      // Cancelled during the permission question: turn the microphone off at once.
       if (mine !== take) return opened.close()
       microphone = opened
       peaks = []
@@ -152,10 +152,10 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
     }
   }
 
-  /** Le doigt quitte le bouton. */
+  /** The finger leaves the button. */
   const letGo = () => {
     if (state.locked) return
-    // La question « Autoriser le micro ? » fait lâcher le bouton : on continue en mains libres.
+    // The “Allow the microphone?” question makes people let go: carry on hands-free.
     if (state.status === 'requesting') lock()
     else if (state.status === 'recording') {
       if (elapsed() < HOLD) lock()
@@ -180,7 +180,7 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
       await onSend(recording)
       if (mine === take) set({ ...IDLE, outcome: 'sent' })
     } catch {
-      // Le message reste là : on ne redemande jamais à quelqu'un de tout redire.
+      // The message stays: never ask someone to say it all again.
       if (mine === take) set({ status: 'review', error: 'send' })
     }
   }
@@ -192,7 +192,7 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
     },
     getState: () => state,
     elapsed,
-    /** Les volumes déjà relevés. À lire seulement. */
+    /** The volumes measured so far. Read only. */
     peaks: () => peaks,
     level: () => (state.status === 'recording' ? (microphone?.level() ?? 0) : 0),
     start,
@@ -201,7 +201,7 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
     stop: () => finish(false),
     send,
     cancel,
-    /** Au démontage : éteint le micro et oublie tout, même un envoi en cours d'affichage. */
+    /** On unmount: turns the microphone off and forgets everything, even a message being sent. */
     destroy: () => {
       take++
       release()
@@ -212,7 +212,7 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
 
 export type Recorder = ReturnType<typeof createRecorder>
 
-/** Ramène une onde à `count` barres, en gardant le volume le plus fort de chaque morceau. */
+/** Brings a wave down to `count` bars, keeping the loudest volume of each part. */
 export function resample(peaks: readonly number[], count: number) {
   return Array.from({ length: count }, (_, i) => {
     const from = Math.floor((i * peaks.length) / count)
@@ -223,7 +223,7 @@ export function resample(peaks: readonly number[], count: number) {
 
 const QUIET = -55
 const LOUD = -18
-/** L'oreille entend en décibels : une voix normale doit remplir l'onde, pas rester une ligne plate. */
+/** Ears hear in decibels: a normal voice must fill the wave, not stay a flat line. */
 export const loudness = (rms: number) => Math.min(1, Math.max(0, (20 * Math.log10(Math.max(rms, 1e-6)) - QUIET) / (LOUD - QUIET)))
 
 export const formatTime = (ms: number) => {

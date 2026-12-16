@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Garde l'ancienne valeur le temps qu'elle se replie, puis montre la nouvelle.
- * `kind` dit quand animer : une fonction écrite dans le JSX change à chaque rendu sans être une autre animation.
+ * Keeps the old value while it folds away, then shows the new one.
+ * `kind` says when to animate: a function written in the JSX changes on every render without being another animation.
  */
 export function useSwap<T>(value: T, kind: string) {
   const [shown, setShown] = useState({ value, kind })
@@ -11,7 +11,7 @@ export function useSwap<T>(value: T, kind: string) {
     if (!swapping) return
     const timer = setTimeout(() => setShown({ value, kind }), 120)
     return () => clearTimeout(timer)
-    // `value` est lue quand `kind` change : la suivre relancerait l'attente sans fin.
+    // `value` is read when `kind` changes: following it would restart the wait endlessly.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [swapping, kind])
   return [swapping ? shown.value : value, swapping] as const

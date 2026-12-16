@@ -25,7 +25,7 @@
     "build:website": "vite build website",
     "share": "npm run build:website && vite preview website --port 5186 --strictPort",
     "type-check": "tsc --noEmit",
-    "test": "node --test test/recorder.test.ts"
+    "test": "node --test test/recorder.test.ts test/website.test.ts"
   },
   "keywords": [
     "react",
@@ -43,6 +43,8 @@
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.2",
+    "@radix-ui/react-popover": "^1.4.0",
+    "@radix-ui/react-tabs": "^1.2.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -50,10 +52,13 @@
     "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-react": "^6.3.1",
     "bunchee": "^7.1.1",
+    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "shiki": "^4.6.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
+    "vaul": "^1.1.2",
     "vite": "^8.4.4"
   }
 }

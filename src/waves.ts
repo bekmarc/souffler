@@ -1,30 +1,30 @@
-/* Les animations de l'onde. Chacune est une simple fonction qui dessine une image :
-   on peut donc en écrire une à soi et la passer à `wave`. */
+/* The wave animations. Each one is a plain function that draws one image:
+   you can write your own and give it to `wave`. */
 
 import { SAMPLE, resample } from './recorder'
 
 export type WaveFrame = {
-  /** Déjà vidé, à la bonne échelle, et de la couleur du texte (remplissage et trait). */
+  /** Already cleared, at the right scale, and in the colour of the text (fill and stroke). */
   context: CanvasRenderingContext2D
   width: number
   height: number
-  /** Horloge de l'animation, en millisecondes. À la lecture, elle s'arrête en pause et pendant qu'on glisse le curseur. */
+  /** Animation clock, in milliseconds. In a player, it stops on pause and while the cursor is dragged. */
   time: number
-  /** Millisecondes depuis l'image précédente. `Infinity` pour une image fixe : va droit au but. */
+  /** Milliseconds since the previous image. `Infinity` for a still image: go straight to the final state. */
   passed: number
-  /** Durée enregistrée, ou position de lecture, en millisecondes. Elle suit le doigt : pour animer, prends `time`. */
+  /** Time recorded, or position in the message, in milliseconds. It follows the finger: use `time` to animate. */
   elapsed: number
-  /** Volume du moment, adouci, de 0 à 1. */
+  /** Current volume, smoothed, from 0 to 1. */
   voice: number
-  /** Tous les volumes depuis le début, jusqu'au moment présent. À lire seulement. */
+  /** All the volumes from the start up to now. Read only. */
   peaks: readonly number[]
-  /** À la lecture : les volumes du message entier, à répartir sur la largeur. `null` pendant l'enregistrement. */
+  /** When playing: the volumes of the whole message, to spread over the width. `null` while recording. */
   message: readonly number[] | null
-  /** La personne a demandé moins de mouvement : suis la voix, sans danse ni défilement. */
+  /** The person asked for less motion: follow the voice, without dancing or scrolling. */
   calm: boolean
-  /** Place libre, en pixels, entre `x` et le curseur de lecture : 0 ou moins dessous, `Infinity` sans curseur. */
+  /** Room, in pixels, between `x` and the playback cursor: 0 or less under it, `Infinity` without a cursor. */
   free: (x: number) => number
-  /** Une liste gardée d'une image à l'autre, libre d'usage. */
+  /** A list kept from one image to the next, yours to use. */
   memory: number[]
 }
 
@@ -34,7 +34,7 @@ const BAR = 3
 const STEP = 5
 
 const bar = ({ context, height, free }: WaveFrame, x: number, size: number) => {
-  // Une ligne rapetisse à l'approche du curseur : jamais coupée en deux.
+  // A line gets smaller as it nears the cursor: never cut in half.
   const room = Math.min(1, (free(x + BAR / 2) - BAR / 2) / STEP)
   if (room <= 0) return
   const tall = Math.max(BAR, Math.min(1, size) * height) * room
@@ -44,7 +44,7 @@ const bar = ({ context, height, free }: WaveFrame, x: number, size: number) => {
   context.fill()
 }
 
-/** Des emplacements fixes, centrés. `away` va de 0 au centre à 1 au bord. */
+/** Fixed places, centred. `away` goes from 0 in the centre to 1 at the edge. */
 const places = (width: number, step: number, size: number, draw: (i: number, x: number, away: number) => void) => {
   const count = Math.floor((width + step - size) / step)
   const left = (width - count * step + step - size) / 2
@@ -56,11 +56,11 @@ const messageBars = (frame: WaveFrame, message: readonly number[], size: (peak: 
   places(frame.width, STEP, BAR, (i, x) => bar(frame, x, size(volumes[i], i)))
 }
 
-/** Des lignes fixes qui montent et descendent, en partant du centre. */
+/** Fixed lines that rise and fall, starting from the centre. */
 const bars: WaveDraw = (frame) => {
   const { width, time, passed, voice, peaks, message, calm, memory } = frame
   if (message) {
-    // Le dessin du message reste lisible ; la voix le fait danser par-dessus.
+    // The drawing of the message stays readable; the voice makes it dance on top.
     const strength = calm ? 0 : Math.sqrt(voice)
     return messageBars(frame, message, (peak, i) => {
       const dance = 0.5 + 0.5 * Math.sin(time / (55 + ((i * 37) % 40)) + i * 2.4)
@@ -68,25 +68,25 @@ const bars: WaveDraw = (frame) => {
     })
   }
   places(width, STEP, BAR, (i, x, away) => {
-    // Le son part du centre : plus une ligne est loin, plus elle répond tard.
+    // Sound starts from the centre: the further a line is, the later it answers.
     const late = calm ? 0 : Math.round(away * 5)
-    // Chaque ligne a son propre rythme : voisines, elles ne bougent jamais ensemble.
+    // Each line has its own rhythm: neighbours never move together.
     const dance = calm ? 0.7 : 0.6 + 0.4 * Math.sin(time / (55 + ((i * 37) % 40)) + i * 2.4)
-    // La racine donne de l'ampleur aux voix douces.
+    // The square root gives quiet voices more reach.
     const target = Math.sqrt(peaks[peaks.length - 1 - late] ?? 0) * dance * (1 - 0.45 * away * away)
     const current = memory[i] ?? 0
-    // Monte vite, redescend plus doucement.
+    // Rises fast, falls more slowly.
     memory[i] = current + (target - current) * (1 - Math.exp(-passed / (target > current ? 35 : 150)))
     bar(frame, x, memory[i])
   })
 }
 
-/** L'historique de la voix défile de droite à gauche. */
+/** The history of the voice scrolls from right to left. */
 const scroll: WaveDraw = (frame) => {
   const { context, width, elapsed, peaks, message, calm } = frame
-  // À la lecture, la position avance sur le message : il ne doit pas glisser sous le doigt.
+  // When playing, the position moves along the message: it must not slide under the finger.
   if (message) return messageBars(frame, message, (peak) => peak)
-  // Entre deux relevés, l'onde glisse d'une fraction de ligne. En mouvement réduit, elle avance par crans.
+  // Between two measures, the wave slides by a fraction of a line. With reduced motion, it moves in steps.
   const shift = calm ? 1 : Math.min(1, Math.max(0, elapsed / SAMPLE - peaks.length + 1))
   for (let i = 0; i * STEP < width + STEP; i++) {
     const peak = peaks[peaks.length - 1 - i]
@@ -97,11 +97,11 @@ const scroll: WaveDraw = (frame) => {
   }
 }
 
-/** Trois courbes souples qui ondulent, plates en silence. */
+/** Three soft curves that ripple, flat in silence. */
 const line: WaveDraw = ({ context, width, height, time, voice, message, calm, free }) => {
   const clock = calm ? 0 : time
   const volumes = message ? resample(message, Math.max(2, Math.round(width / 10))) : null
-  /** L'ampleur à cet endroit : celle du message, ou celle de la voix du moment. */
+  /** The reach at this place: from the message, or from the current voice. */
   const reach = (at: number) => {
     const edge = Math.sin(Math.PI * at)
     if (!volumes) return Math.sqrt(voice) * edge ** 2
@@ -121,7 +121,7 @@ const line: WaveDraw = ({ context, width, height, time, voice, message, calm, fr
     context.beginPath()
     for (let x = 1; x <= width - 1; x += 2) {
       const at = x / width
-      // Les courbes se rejoignent au curseur, au lieu d'être tranchées.
+      // The curves meet at the cursor, instead of being sliced.
       const tall = reach(at) * size * (height / 2 - 1) * Math.min(1, Math.max(0, free(x)) / 12)
       context.lineTo(x, height / 2 + tall * Math.sin(at * turns * (message ? 3 : 1) * Math.PI * 2 - clock / speed))
     }
@@ -129,10 +129,10 @@ const line: WaveDraw = ({ context, width, height, time, voice, message, calm, fr
   }
 }
 
-/** Des points qui sautent l'un après l'autre. */
+/** Dots that jump one after the other. */
 const dots: WaveDraw = ({ context, width, height, time, voice, message, calm, free }) => {
   if (message) {
-    // Plus un moment est fort, plus son point est gros.
+    // The louder the moment, the bigger its dot.
     const volumes = resample(message, Math.floor((width + 1) / 9))
     return places(width, 9, 8, (i, x) => {
       const hop = calm ? 0 : Math.sqrt(voice) * Math.sin(time / 110 - i * 0.7)
@@ -158,12 +158,12 @@ const ring = (context: CanvasRenderingContext2D, x: number, y: number, radius: n
   context.arc(x, y, radius, 0, Math.PI * 2)
 }
 
-/** Un disque qui gonfle avec la voix, et des cercles qui s'en éloignent comme un sonar. */
+/** A disc that swells with the voice, and circles moving away from it like a sonar. */
 const circles: WaveDraw = ({ context, width, height, time, elapsed, voice, peaks, message, calm, free }) => {
   const middle = height / 2
   context.lineWidth = 1.5
   if (message) {
-    // Une chaîne de cercles : plus un moment est fort, plus le sien est grand.
+    // A chain of circles: the louder the moment, the bigger its circle.
     const most = middle - 3
     const step = 14
     const volumes = resample(message, Math.floor((width + step - most * 2 - 2) / step))
@@ -179,7 +179,7 @@ const circles: WaveDraw = ({ context, width, height, time, elapsed, voice, peaks
   ring(context, width / 2, middle, core)
   context.fill()
   if (calm) return
-  // Chaque cercle porte le volume du moment où il est parti du centre.
+  // Each circle carries the volume of the moment it left the centre.
   const gap = 14
   const speed = 6
   for (let radius = ((elapsed / SAMPLE) * speed) % gap; radius < width / 2; radius += gap) {
@@ -194,7 +194,7 @@ export const waves = { bars, scroll, line, dots, circles }
 
 export type WaveName = keyof typeof waves
 
-/** Prépare le canvas à sa taille réelle, puis dessine une image. */
+/** Prepares the canvas at its real size, then draws one image. */
 export function paint(element: HTMLCanvasElement, wave: WaveName | WaveDraw, frame: Omit<WaveFrame, 'context' | 'width' | 'height'>) {
   const context = element.getContext('2d')!
   const { clientWidth: width, clientHeight: height } = element
@@ -207,7 +207,7 @@ export function paint(element: HTMLCanvasElement, wave: WaveName | WaveDraw, fra
   context.globalAlpha = 1
   context.clearRect(0, 0, width, height)
   context.fillStyle = context.strokeStyle = getComputedStyle(element).color
-  // Ce qu'une animation change (épaisseur, découpe…) ne doit pas déborder sur l'image suivante.
+  // What an animation changes (line width, clipping…) must not spill over to the next image.
   context.save()
   ;(typeof wave === 'string' ? waves[wave] : wave)({ ...frame, context, width, height })
   context.restore()
