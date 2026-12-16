@@ -22,7 +22,7 @@
   "scripts": {
     "dev": "vite website --port 5185 --strictPort",
     "build": "bunchee && node -e \"fs.copyFileSync('src/styles.css','dist/styles.css')\"",
-    "build:website": "vite build website",
+    "build:website": "node registry/build.mjs && vite build website",
     "share": "npm run build:website && vite preview website --port 5186 --strictPort",
     "type-check": "tsc --noEmit",
     "test": "node --test test/recorder.test.ts test/website.test.ts"

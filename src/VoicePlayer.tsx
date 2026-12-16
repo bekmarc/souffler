@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent, ReactElement } from 'react'
-import { Icons, PauseIcon, PlayIcon } from './icons'
+import { Icons, defaultIcons } from './icons'
 import { englishLabels } from './labels'
-import type { VoiceLabels } from './labels'
 import { leaveTurn, refresh, takeTurn } from './playback'
 import { SAMPLE, formatTime } from './recorder'
+import type { LookProps } from './shared'
 import './styles.css'
 import { useSwap } from './swap'
 import { paint } from './waves'
@@ -15,7 +15,7 @@ import type { WaveDraw, WaveName } from './waves'
 /** The playback cursor: a dot, a line, a ring, or nothing. */
 export type CursorName = 'dot' | 'line' | 'ring' | 'none'
 
-export type VoicePlayerProps = {
+export type VoicePlayerProps = LookProps & {
   /** An address, or the file itself. */
   src: string | Blob
   /** In milliseconds. Save it with the message: WebM files do not always contain it. */
@@ -28,19 +28,16 @@ export type VoicePlayerProps = {
   cursor?: CursorName | ReactElement
   /** Who is talking, for example. Read by screen readers. */
   label?: string
-  labels?: VoiceLabels
-  className?: string
 }
 
 const NONE: number[] = []
-const ICONS = { play: <PlayIcon />, pause: <PauseIcon /> }
 const RATES = [1, 1.5, 2]
 /** Margin at both ends of the wave, so that the cursor is never cut. */
 const KNOB = 6
 /** Empty space on each side of the cursor. */
 const GAP = 2
 
-export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'bars', cursor: chosenCursor = 'dot', label, labels = englishLabels, className }: VoicePlayerProps) {
+export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'bars', cursor: chosenCursor = 'dot', label, labels = englishLabels, icons, className, classNames = {}, style }: VoicePlayerProps) {
   const [wave, waveSwapping] = useSwap(chosenWave, typeof chosenWave === 'string' ? chosenWave : 'custom')
   const [cursor, cursorSwapping] = useSwap(chosenCursor, typeof chosenCursor === 'string' ? chosenCursor : 'custom')
   const root = useRef<HTMLDivElement>(null)
@@ -216,7 +213,7 @@ export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'b
   }
 
   return (
-    <div ref={root} role="group" aria-label={label ?? labels.message} data-voice-player="" data-playing={isPlaying} className={className}>
+    <div ref={root} role="group" aria-label={label ?? labels.message} data-voice-player="" data-playing={isPlaying} className={className} style={style}>
       <audio
         ref={audio}
         preload="metadata"
@@ -235,12 +232,12 @@ export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'b
         }}
         onError={() => setFailed(true)}
       />
-      <button type="button" onClick={toggle} aria-label={isPlaying ? labels.pause : labels.play} title={isPlaying ? labels.pause : labels.play} data-voice-play="">
-        <Icons all={ICONS} show={isPlaying ? 'pause' : 'play'} />
+      <button type="button" onClick={toggle} aria-label={isPlaying ? labels.pause : labels.play} title={isPlaying ? labels.pause : labels.play} data-voice-play="" className={classNames.play}>
+        <Icons all={{ ...defaultIcons, ...icons }} names={['play', 'pause']} show={isPlaying ? 'pause' : 'play'} />
       </button>
       <div data-voice-track="" onPointerDown={grab} onPointerMove={slide} onPointerUp={(event) => drop(event, true)} onPointerCancel={(event) => drop(event, false)}>
-        <canvas ref={canvas} data-swapping={waveSwapping} aria-hidden="true" />
-        <span ref={knob} data-voice-knob={typeof cursor === 'string' ? cursor : 'custom'} data-swapping={cursorSwapping || cursor === 'none'} aria-hidden="true">
+        <canvas ref={canvas} data-swapping={waveSwapping} aria-hidden="true" className={classNames.wave} />
+        <span ref={knob} data-voice-knob={typeof cursor === 'string' ? cursor : 'custom'} data-swapping={cursorSwapping || cursor === 'none'} aria-hidden="true" className={classNames.cursor}>
           {typeof cursor === 'string' ? null : cursor}
         </span>
         {/* A real slider, invisible: it provides the arrow keys, and the setting for screen readers. */}
@@ -258,10 +255,10 @@ export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'b
           onBlur={(event) => delete event.currentTarget.dataset.pointer}
         />
       </div>
-      <span ref={time} data-voice-time="">
+      <span ref={time} data-voice-time="" className={classNames.time}>
         {total}
       </span>
-      <button type="button" onClick={changeRate} aria-label={`${labels.speed} ${labels.rate(rate)}`} title={labels.speed} data-voice-rate="">
+      <button type="button" onClick={changeRate} aria-label={`${labels.speed} ${labels.rate(rate)}`} title={labels.speed} data-voice-rate="" className={classNames.rate}>
         {/* All the speeds are stacked: click as fast as you like, the animation follows without jumping. */}
         <span data-voice-rates="">
           {RATES.map((value) => (
@@ -272,7 +269,7 @@ export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'b
         </span>
       </button>
       {failed ? (
-        <span role="alert" data-voice-failed="">
+        <span role="alert" data-voice-failed="" className={classNames.message}>
           {labels.playFailed}
         </span>
       ) : null}

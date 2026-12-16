@@ -3,10 +3,12 @@
 /* What the bar and the orb have in common. */
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { KeyboardEvent, ReactNode, RefObject } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react'
+import type { VoiceIcons } from './icons'
+import { englishLabels } from './labels'
 import type { VoiceLabels } from './labels'
 import { openMicrophone } from './microphone'
-import { COUNTDOWN, createRecorder, formatTime } from './recorder'
+import { createRecorder, formatTime } from './recorder'
 import type { Recorder, RecorderState, Recording } from './recorder'
 import { playSound } from './sounds'
 import { useSwap } from './swap'
@@ -18,6 +20,23 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 /** A held Enter key would click every button that gets the focus: stop, then send. */
 export const ignoreRepeat = (event: KeyboardEvent) => {
   if (event.repeat && event.key === 'Enter' && event.target instanceof HTMLButtonElement) event.preventDefault()
+}
+
+/** The parts you can give a class to. Each component uses the ones it has. */
+export type VoiceClassNames = Partial<Record<'bar' | 'live' | 'microphone' | 'send' | 'stop' | 'discard' | 'orb' | 'wave' | 'time' | 'hint' | 'message' | 'player' | 'play' | 'rate' | 'cursor', string>>
+
+/** What the three components share to fit the rest of your app. */
+export type LookProps = {
+  /** All the text, including what screen readers say. */
+  labels?: VoiceLabels
+  /** Your own icons. The ones you leave out keep ours. */
+  icons?: Partial<VoiceIcons>
+  /** Class set on the root element. */
+  className?: string
+  /** A class for each part. */
+  classNames?: VoiceClassNames
+  /** Style of the root element. Handy for the variables. */
+  style?: CSSProperties
 }
 
 type Settings = { onSend: (recording: Recording) => void | Promise<void>; maxDuration: number; reviewFirst: boolean; sounds: boolean }
@@ -54,7 +73,7 @@ export function useRecorder(settings: Settings) {
 }
 
 /** The messages: problems on screen, and every step to screen readers. */
-export function Feedback({ state: { status, error, silent, ending, outcome }, labels }: { state: RecorderState; labels: VoiceLabels }) {
+export function Feedback({ state: { status, error, silent, ending, outcome }, labels, className }: { state: RecorderState; labels: VoiceLabels; className?: string }) {
   const message = error ? labels.errors[error] : silent ? labels.silent : null
   // The text stays while its space closes, otherwise it would go blank at once.
   const [shown, setShown] = useState(message)
@@ -70,7 +89,7 @@ export function Feedback({ state: { status, error, silent, ending, outcome }, la
     <>
       <div data-voice-reveal="" data-open={message !== null} aria-hidden={message === null}>
         <div>
-          <p role={error ? 'alert' : undefined} data-voice-message="" data-error={error !== null}>
+          <p role={error ? 'alert' : undefined} data-voice-message="" data-error={error !== null} className={className}>
             {shown}
           </p>
         </div>
@@ -89,7 +108,7 @@ export function useKeepFocus(root: RefObject<HTMLDivElement | null>, view: strin
   useEffect(() => {
     const element = root.current!
     const enter = (event: FocusEvent) => {
-      inside.current = (event.target as Element).matches('[data-voice-button]')
+      inside.current = (event.target as Element).matches('button')
     }
     const leave = (event: FocusEvent) => {
       if (event.relatedTarget && !element.contains(event.relatedTarget as Node)) inside.current = false
@@ -108,30 +127,29 @@ export function useKeepFocus(root: RefObject<HTMLDivElement | null>, view: strin
   }, [root, view])
 }
 
-type RoundButtonProps = { label: string; icon: ReactNode; onClick: () => void; disabled?: boolean; busy?: boolean; quiet?: boolean; focus?: boolean }
+type RoundButtonProps = { label: string; icon: ReactNode; onClick: () => void; disabled?: boolean; busy?: boolean; quiet?: boolean; focus?: boolean; className?: string }
 
-export function RoundButton({ label, icon, onClick, disabled, busy, quiet, focus }: RoundButtonProps) {
+export function RoundButton({ label, icon, onClick, disabled, busy, quiet, focus, className }: RoundButtonProps) {
   return (
     // While busy, the button keeps the focus: `disabled` would lose it.
-    <button type="button" aria-label={label} title={label} disabled={disabled && !busy} aria-disabled={busy} onClick={busy ? undefined : onClick} data-voice-button="" data-quiet={quiet} data-voice-focus={focus ? '' : undefined}>
+    <button type="button" aria-label={label} title={label} disabled={disabled && !busy} aria-disabled={busy} onClick={busy ? undefined : onClick} data-voice-button="" data-quiet={quiet} data-voice-focus={focus ? '' : undefined} className={className}>
       {icon}
     </button>
   )
 }
 
 /** The time going by, then the countdown of the last ten seconds. */
-export function Clock({ recorder, maxDuration }: { recorder: Recorder; maxDuration: number }) {
+export function VoiceTime({ recorder, className }: { recorder: Recorder; className?: string }) {
   const [, redraw] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => redraw((n) => n + 1), 200)
     return () => clearInterval(timer)
   }, [])
-  const elapsed = recorder.elapsed()
-  const left = maxDuration - elapsed
-  const ending = maxDuration > COUNTDOWN && left <= COUNTDOWN
+  const left = recorder.left()
+  const ending = recorder.getState().status === 'recording' && left !== null
   return (
-    <span data-voice-time="" data-ending={ending}>
-      {ending ? `-${formatTime(Math.ceil(left / 1000) * 1000)}` : formatTime(elapsed)}
+    <span data-voice-time="" data-ending={ending} className={className}>
+      {ending ? `-${formatTime(Math.ceil(left / 1000) * 1000)}` : formatTime(recorder.elapsed())}
     </span>
   )
 }
@@ -144,10 +162,11 @@ type LiveWaveProps = {
   kind?: string
   /** `voice` follows the voice, `think` pulses while sending, `still` settles and then costs nothing. */
   mode: 'voice' | 'think' | 'still'
+  className?: string
 }
 
 /** The animation. A canvas: it moves on every frame, without rendering React. */
-export function LiveWave({ source, wave: chosen, kind = typeof chosen === 'string' ? chosen : 'custom', mode }: LiveWaveProps) {
+export function LiveWave({ source, wave: chosen, kind = typeof chosen === 'string' ? chosen : 'custom', mode, className }: LiveWaveProps) {
   const [wave, swapping] = useSwap(chosen, kind)
   const canvas = useRef<HTMLCanvasElement>(null)
   // Kept from one mode to the next: the animation carries on without a jump.
@@ -190,5 +209,16 @@ export function LiveWave({ source, wave: chosen, kind = typeof chosen === 'strin
     }
   }, [source, wave, mode])
 
-  return <canvas ref={canvas} data-voice-wave="" data-swapping={swapping} aria-hidden="true" />
+  return <canvas ref={canvas} data-voice-wave="" data-swapping={swapping} aria-hidden="true" className={className} />
+}
+
+/** The wave alone, to place next to your own buttons. It takes the colour of the text. */
+export function VoiceWave({ recorder, wave = 'bars', className }: { recorder: Recorder; wave?: WaveName | WaveDraw; className?: string }) {
+  const { status } = useSyncExternalStore(recorder.subscribe, recorder.getState, recorder.getState)
+  return <LiveWave source={recorder} wave={wave} mode={status === 'recording' ? 'voice' : 'still'} className={className} />
+}
+
+/** The messages alone: problems on screen, and every step to screen readers. Keep it on the page at all times. */
+export function VoiceFeedback({ recorder, labels = englishLabels, className }: { recorder: Recorder; labels?: VoiceLabels; className?: string }) {
+  return <Feedback state={useSyncExternalStore(recorder.subscribe, recorder.getState, recorder.getState)} labels={labels} className={className} />
 }

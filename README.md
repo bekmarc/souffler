@@ -40,8 +40,16 @@ with the file, the player needs them.
 | `<VoiceRecorder>` | The bar. Hold to talk, or tap to talk hands-free. Give it your text field as a child. |
 | `<VoiceOrb>` | The orb. Tap to talk, tap to send. Plays the `reply`, and a tap interrupts it. |
 | `<VoicePlayer>` | Plays a message: speed, drag on the wave, five animations or your own. |
+| `useVoiceRecorder` | Everything the bar does, without its look: bring your own buttons. |
 
 Every prop is described in the documentation, under `website`.
+
+## UI libraries
+
+With shadcn/ui, copy [`registry/voice.tsx`](registry/voice.tsx) into
+`components/ui`: colours, corners and icons come from your theme. With any other
+library, `useVoiceRecorder` works with your own buttons. Every part also takes a
+class (`classNames`) and every icon can be replaced (`icons`).
 
 ## Good to know
 
@@ -49,7 +57,7 @@ Every prop is described in the documentation, under `website`.
 - The format depends on the browser (WebM, MP4 or Ogg). Read it in `blob.type`.
 - Text is in English by default. `frenchLabels` is included, or give your own.
 - Colours are CSS variables: `--voice-accent`, `--voice-on-accent`,
-  `--voice-surface`, `--voice-text`, `--voice-muted`, `--voice-danger`.
+  `--voice-surface`, `--voice-text`, `--voice-muted`, `--voice-danger`, `--voice-radius`.
 - Tried by hand on an iPad only. Not tried yet on an iPhone or an Android phone.
 
 ## Development

@@ -41,8 +41,17 @@ Garde `duration` et `peaks` avec le fichier, le lecteur en a besoin.
 | `<VoiceRecorder>` | La barre. Maintenir pour parler, ou toucher pour parler en mains libres. Place ton champ de texte à l’intérieur. |
 | `<VoiceOrb>` | Le rond. Toucher pour parler, toucher pour envoyer. Il joue la réponse (`reply`), et un toucher l’interrompt. |
 | `<VoicePlayer>` | Lit un message : vitesse, glissement sur l’onde, cinq animations ou la tienne. |
+| `useVoiceRecorder` | Tout ce que fait la barre, sans son apparence : apporte tes boutons. |
 
 Chaque prop est décrite dans la documentation, dans `website`.
+
+## Bibliothèques d’interface
+
+Avec shadcn/ui, copie [`registry/voice.tsx`](registry/voice.tsx) dans
+`components/ui` : les couleurs, les arrondis et les icônes viennent de ton thème.
+Avec une autre bibliothèque, `useVoiceRecorder` marche avec tes propres boutons.
+Chaque partie prend aussi une classe (`classNames`), et chaque icône se remplace
+(`icons`).
 
 ## Bon à savoir
 
@@ -50,7 +59,7 @@ Chaque prop est décrite dans la documentation, dans `website`.
 - Le format dépend du navigateur (WebM, MP4 ou Ogg). Lis-le dans `blob.type`.
 - Les textes sont en anglais par défaut. `frenchLabels` est fourni, ou donne les tiens.
 - Les couleurs sont des variables CSS : `--voice-accent`, `--voice-on-accent`,
-  `--voice-surface`, `--voice-text`, `--voice-muted`, `--voice-danger`.
+  `--voice-surface`, `--voice-text`, `--voice-muted`, `--voice-danger`, `--voice-radius`.
 - Essayé à la main sur un iPad seulement. Pas encore sur un iPhone ni un téléphone Android.
 
 ## Développement

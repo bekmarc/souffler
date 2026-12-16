@@ -15,5 +15,7 @@
     "noUnusedParameters": true,
     "paths": { "souffler": ["./src/index.ts"] }
   },
-  "include": ["src", "website", "test"]
+  "include": ["src", "website", "test"],
+  // Material UI is not installed here, only shown.
+  "exclude": ["website/dist", "website/snippets/*/MaterialVoice.tsx"]
 }

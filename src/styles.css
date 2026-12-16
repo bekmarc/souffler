@@ -1,30 +1,28 @@
-/* Voice messages. Everything is set with variables, without touching the rules.
-   `:where` keeps the specificity at zero: the styles of the app win. */
+/* Voice messages. The `--voice-…` variables are only read here, never set: give them a value
+   anywhere, on the component, on one of its parents or on the whole page, and it is used. */
 
-/* The player used to listen again, inside the bar or the orb, keeps their colours. */
-:where([data-voice-recorder], [data-voice-orb], [data-voice-player]:not([data-voice-recorder] *, [data-voice-orb] *)) {
-  --voice-accent: light-dark(#18181b, #f3f3f5);
-  --voice-on-accent: light-dark(#ffffff, #18181b);
-  --voice-text: light-dark(#18181b, #f3f3f5);
-  --voice-muted: light-dark(#5f5f69, #a6a6ae);
-  --voice-surface: light-dark(#f1f1f3, #2a2a2c);
-  --voice-danger: light-dark(#d1242f, #ff7b72);
-  --voice-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --voice-swap: cubic-bezier(0.2, 0, 0, 1);
-  --voice-roll: cubic-bezier(0.45, 0, 0.15, 1);
+:where([data-voice-recorder], [data-voice-orb], [data-voice-player], [data-voice-wave], [data-voice-time], [data-voice-reveal]) {
+  --_accent: var(--voice-accent, light-dark(#18181b, #f3f3f5));
+  --_on-accent: var(--voice-on-accent, light-dark(#ffffff, #18181b));
+  --_text: var(--voice-text, light-dark(#18181b, #f3f3f5));
+  --_muted: var(--voice-muted, light-dark(#5f5f69, #a6a6ae));
+  --_surface: var(--voice-surface, light-dark(#f1f1f3, #2a2a2c));
+  --_danger: var(--voice-danger, light-dark(#d1242f, #ff7b72));
+  --_radius: var(--voice-radius, 22px);
+  --_ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --_swap: cubic-bezier(0.2, 0, 0, 1);
+  --_roll: cubic-bezier(0.45, 0, 0.15, 1);
 }
 
 [data-voice-recorder],
 [data-voice-orb],
 [data-voice-player] {
   box-sizing: border-box;
-  color: var(--voice-text);
+  color: var(--_text);
   font-size: 15px;
   line-height: 1.4;
 }
 [data-voice-recorder] {
-  --voice-drag-x: 0px;
-  --voice-drag-y: 0px;
   width: 100%;
 }
 
@@ -52,17 +50,17 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--voice-accent);
-  color: var(--voice-on-accent);
+  border-radius: var(--_radius);
+  background: var(--_accent);
+  color: var(--_on-accent);
   cursor: pointer;
   transition:
-    transform 160ms var(--voice-ease),
+    transform 160ms var(--_ease),
     background-color 160ms;
 }
 [data-voice-button][data-quiet='true'] {
   background: transparent;
-  color: var(--voice-text);
+  color: var(--_text);
 }
 [data-voice-button]:disabled {
   opacity: 0.4;
@@ -74,12 +72,18 @@
 @media (hover: hover) {
   [data-voice-button][data-quiet='true']:hover:enabled,
   [data-voice-rate]:hover {
-    background: var(--voice-surface);
+    background: var(--_surface);
   }
 }
 :is([data-voice-button], [data-voice-play], [data-voice-rate], [data-voice-sphere]):focus-visible {
-  outline: 2px solid var(--voice-accent);
+  outline: 2px solid var(--_accent);
   outline-offset: 2px;
+}
+
+/* Icons from another library come in other sizes. */
+:is([data-voice-button], [data-voice-play]) svg {
+  width: 20px;
+  height: 20px;
 }
 
 /* The button you hold */
@@ -89,24 +93,20 @@
   flex: none;
 }
 [data-voice-microphone] {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
   /* Released or cancelled, it glides back to its place instead of jumping. */
   transition:
-    translate 280ms var(--voice-ease),
-    scale 280ms var(--voice-ease),
-    transform 160ms var(--voice-ease);
+    translate 280ms var(--_ease),
+    scale 280ms var(--_ease),
+    transform 160ms var(--_ease);
 }
 [data-view='held'] [data-voice-microphone],
 [data-view='held'] [data-voice-microphone]:active:enabled {
   z-index: 1;
-  translate: var(--voice-drag-x) var(--voice-drag-y);
+  translate: var(--voice-drag-x, 0px) var(--voice-drag-y, 0px);
   scale: 1.35;
   transform: none;
   /* During the gesture the button sticks to the finger: only its scale is animated. */
-  transition: scale 160ms var(--voice-ease);
+  transition: scale 160ms var(--_ease);
 }
 /* The ring grows with the voice */
 [data-voice-microphone]::before {
@@ -114,8 +114,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 50%;
-  background: var(--voice-accent);
+  border-radius: inherit;
+  background: var(--_accent);
   opacity: 0;
   transform: scale(calc(1 + var(--voice-level, 0) * 0.9));
   transition: opacity 200ms;
@@ -132,11 +132,11 @@
   gap: 2px;
   padding: 10px 8px;
   border-radius: 999px;
-  background: var(--voice-surface);
-  color: var(--voice-muted);
-  transform: translate(-50%, calc(var(--voice-drag-y) * -0.2));
+  background: var(--_surface);
+  color: var(--_muted);
+  transform: translate(-50%, calc(var(--voice-drag-y, 0px) * -0.2));
   /* The delay avoids a flash when the button is only tapped. */
-  animation: voice-rise 240ms var(--voice-ease) 140ms backwards;
+  animation: voice-rise 240ms var(--_ease) 140ms backwards;
 }
 /* The button is inside the lock: from now on, the button itself shows it. */
 [data-voice-lock] {
@@ -150,8 +150,8 @@
 [data-armed='true'] [data-voice-microphone]:active:enabled {
   scale: 1.5;
   transition:
-    scale 160ms var(--voice-ease),
-    translate 160ms var(--voice-ease);
+    scale 160ms var(--_ease),
+    translate 160ms var(--_ease);
 }
 [data-voice-lock] svg:last-child {
   width: 16px;
@@ -168,8 +168,8 @@
   min-width: 0;
   height: 44px;
   padding-inline: 14px;
-  border-radius: 22px;
-  background: var(--voice-surface);
+  border-radius: var(--_radius);
+  background: var(--_surface);
 }
 [data-view='held'] [data-voice-live] {
   overflow: hidden;
@@ -179,7 +179,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--voice-danger);
+  background: var(--_danger);
   opacity: 0.3;
 }
 [data-voice-dot][data-on='true'] {
@@ -193,18 +193,20 @@
   transition: color 250ms;
 }
 [data-voice-time][data-ending='true'] {
-  color: var(--voice-danger);
+  color: var(--_danger);
   font-weight: 600;
 }
-[data-voice-wave] {
+[data-voice-live] [data-voice-wave] {
   flex: 1;
   width: 0;
   min-width: 0;
   height: 28px;
+}
+[data-voice-wave] {
   /* Too short to see: it tells us when the theme changes, so that we redraw. */
   transition:
     color 1ms,
-    transform 280ms var(--voice-ease);
+    transform 280ms var(--_ease);
 }
 [data-voice-hint] {
   display: inline-flex;
@@ -212,11 +214,11 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: var(--voice-muted);
+  color: var(--_muted);
   white-space: nowrap;
   /* Follows the finger, and fades out as it gets close to cancelling. */
-  opacity: calc(1 - max(var(--voice-drag-x) / 1px, var(--voice-drag-x) / -1px) / 110);
-  transform: translateX(calc(var(--voice-drag-x) * 0.5));
+  opacity: calc(1 - max(var(--voice-drag-x, 0px) / 1px, var(--voice-drag-x, 0px) / -1px) / 110);
+  transform: translateX(calc(var(--voice-drag-x, 0px) * 0.5));
   animation: voice-fade 200ms 140ms backwards;
 }
 [data-voice-hint] svg {
@@ -247,10 +249,10 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--voice-on-accent);
+  color: var(--_on-accent);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 160ms var(--voice-ease);
+  transition: transform 160ms var(--_ease);
 }
 [data-voice-sphere]:active:enabled {
   transform: scale(0.97);
@@ -264,11 +266,11 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  color: var(--voice-accent);
+  color: var(--_accent);
   transition:
     color 250ms,
-    scale 300ms var(--voice-ease),
-    transform 280ms var(--voice-ease);
+    scale 300ms var(--_ease),
+    transform 280ms var(--_ease);
 }
 /* The animation changes: the orb shrinks, then opens with the new one. */
 [data-voice-sphere] canvas[data-swapping='true'] {
@@ -283,7 +285,7 @@
 }
 /* The assistant is talking: its colour can be different. */
 [data-status='speaking'] [data-voice-sphere] canvas {
-  color: var(--voice-reply, var(--voice-accent));
+  color: var(--voice-reply, var(--_accent));
 }
 /* At rest, it breathes. */
 [data-status='idle'] [data-voice-sphere] canvas {
@@ -297,7 +299,7 @@
   width: 100%;
   max-width: 340px;
   min-height: 44px;
-  color: var(--voice-muted);
+  color: var(--_muted);
 }
 
 /* Player */
@@ -311,8 +313,8 @@
   min-width: 0;
   min-height: 44px;
   padding-inline: 4px 8px;
-  border-radius: 22px;
-  background: var(--voice-surface);
+  border-radius: var(--_radius);
+  background: var(--_surface);
 }
 [data-voice-play] {
   position: relative;
@@ -323,14 +325,14 @@
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--voice-accent);
-  color: var(--voice-on-accent);
+  border-radius: var(--_radius);
+  background: var(--_accent);
+  color: var(--_on-accent);
   cursor: pointer;
 }
 :is([data-voice-play], [data-voice-rate]) {
   transition:
-    transform 160ms var(--voice-ease),
+    transform 160ms var(--_ease),
     background-color 160ms;
 }
 /* 44px to touch, without a bigger drawing */
@@ -368,7 +370,7 @@
   left: 0;
   translate: 0 -50%;
   pointer-events: none;
-  transition: scale 180ms var(--voice-ease);
+  transition: scale 180ms var(--_ease);
 }
 [data-voice-knob='dot'],
 [data-voice-knob='ring'] {
@@ -377,19 +379,19 @@
   border-radius: 50%;
 }
 [data-voice-knob='dot'] {
-  background: var(--voice-accent);
+  background: var(--_accent);
 }
 [data-voice-knob='ring'] {
   box-sizing: border-box;
-  border: 2.5px solid var(--voice-accent);
+  border: 2.5px solid var(--_accent);
 }
 /* Taller than the wave, with a head: it cannot be mistaken for one of its lines. */
 [data-voice-knob='line'] {
   width: 8px;
   height: 38px;
   background:
-    radial-gradient(circle closest-side, var(--voice-accent) 88%, transparent) top / 8px 8px no-repeat,
-    linear-gradient(var(--voice-accent), var(--voice-accent)) bottom / 2px calc(100% - 4px) no-repeat;
+    radial-gradient(circle closest-side, var(--_accent) 88%, transparent) top / 8px 8px no-repeat,
+    linear-gradient(var(--_accent), var(--_accent)) bottom / 2px calc(100% - 4px) no-repeat;
 }
 @media (hover: hover) {
   [data-voice-track]:hover [data-voice-knob] {
@@ -415,7 +417,7 @@
   /* Too short to see: it is there to redraw the wave when the theme changes. */
   transition:
     color 1ms,
-    transform 280ms var(--voice-ease);
+    transform 280ms var(--_ease);
 }
 /* The animation changes: the wave folds onto its line, then grows back with the new drawing. */
 [data-voice-track] canvas[data-swapping='true'],
@@ -436,25 +438,25 @@
 [data-voice-track]:has(input:focus-visible:not([data-pointer])) [data-voice-knob] {
   border-radius: 999px;
   box-shadow:
-    0 0 0 2px var(--voice-surface),
-    0 0 0 4px var(--voice-accent);
+    0 0 0 2px var(--_surface),
+    0 0 0 4px var(--_accent);
   /* Shadows disappear in high contrast mode, outlines do not. */
   outline: 2px solid transparent;
   outline-offset: 2px;
 }
 [data-voice-track]:has(input:focus-visible:not([data-pointer])) [data-voice-knob='line'] {
   box-shadow:
-    0 0 0 1px var(--voice-surface),
-    0 0 0 3px var(--voice-accent);
+    0 0 0 1px var(--_surface),
+    0 0 0 3px var(--_accent);
 }
 /* Without a cursor to go around, the wave is underlined. */
 [data-voice-track]:has([data-voice-knob='none'] ~ input:focus-visible:not([data-pointer])) {
   border-radius: 2px;
-  box-shadow: 0 4px 0 -2px var(--voice-accent);
+  box-shadow: 0 4px 0 -2px var(--_accent);
   outline: 2px solid transparent;
 }
 [data-voice-player] [data-voice-time] {
-  color: var(--voice-muted);
+  color: var(--_muted);
   font-size: 13px;
   text-align: end;
 }
@@ -465,7 +467,7 @@
   height: 28px;
   padding: 0 4px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--_radius);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -487,8 +489,8 @@
   /* Always on its own layer: otherwise the text changes sharpness and shakes when it lands. */
   will-change: transform, opacity;
   transition:
-    opacity 320ms var(--voice-roll),
-    transform 320ms var(--voice-roll);
+    opacity 320ms var(--_roll),
+    transform 320ms var(--_roll);
 }
 [data-voice-rates] > :not([data-place='on']) {
   opacity: 0;
@@ -506,7 +508,7 @@
   }
 }
 [data-voice-failed] {
-  color: var(--voice-danger);
+  color: var(--_danger);
   font-size: 13px;
 }
 
@@ -522,16 +524,19 @@
   filter: blur(4px);
   transform: scale(0.25);
   transition:
-    opacity 250ms var(--voice-swap),
-    filter 250ms var(--voice-swap),
-    transform 250ms var(--voice-swap);
+    opacity 250ms var(--_swap),
+    filter 250ms var(--_swap),
+    transform 250ms var(--_swap);
 }
 [data-voice-icons] > [data-on='true'] {
   opacity: 1;
   filter: none;
   transform: none;
 }
-[data-voice-icons] > [data-on='false'] [data-voice-spinner] {
+[data-voice-spin] > svg {
+  animation: voice-spin 800ms linear infinite;
+}
+[data-voice-spin][data-on='false'] > svg {
   animation: none;
 }
 
@@ -541,7 +546,7 @@
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 200ms var(--voice-ease),
+    grid-template-rows 200ms var(--_ease),
     opacity 150ms;
 }
 [data-voice-reveal][data-open='true'] {
@@ -560,16 +565,16 @@
 
 /* Elements arriving. Nothing on the first display: only once it has been used. */
 [data-used='true'] [data-voice-bar] > :is([data-voice-live], [data-voice-player], [data-voice-idle]) {
-  transition: opacity 250ms var(--voice-ease);
+  transition: opacity 250ms var(--_ease);
   @starting-style {
     opacity: 0;
   }
 }
 [data-used='true'] [data-voice-bar] > [data-voice-button][data-quiet='true'] {
   transition:
-    opacity 250ms var(--voice-ease),
-    scale 250ms var(--voice-ease),
-    transform 160ms var(--voice-ease),
+    opacity 250ms var(--_ease),
+    scale 250ms var(--_ease),
+    transform 160ms var(--_ease),
     background-color 160ms;
   @starting-style {
     opacity: 0;
@@ -579,8 +584,8 @@
 /* The send button comes from the enlarged microphone: it goes back to its size. */
 [data-voice-bar] > [data-voice-button]:not([data-quiet]) {
   transition:
-    scale 280ms var(--voice-ease),
-    transform 160ms var(--voice-ease);
+    scale 280ms var(--_ease),
+    transform 160ms var(--_ease);
   @starting-style {
     scale: 1.35;
   }
@@ -589,7 +594,7 @@
   transition:
     opacity 150ms,
     filter 150ms,
-    translate 150ms var(--voice-ease);
+    translate 150ms var(--_ease);
   @starting-style {
     opacity: 0;
     filter: blur(2px);
@@ -597,14 +602,29 @@
   }
 }
 
-[data-voice-message] {
+:is([data-voice-recorder], [data-voice-orb]) [data-voice-message] {
   margin: 0;
   padding-top: 8px;
-  color: var(--voice-muted);
+  color: var(--_muted);
   font-size: 14px;
 }
-[data-voice-message][data-error='true'] {
-  color: var(--voice-danger);
+:is([data-voice-recorder], [data-voice-orb]) [data-voice-message][data-error='true'] {
+  color: var(--_danger);
+}
+/* Used alone, next to your own buttons: give a class, and the look is all yours. */
+[data-voice-wave]:not([class], [data-voice-live] *, [data-voice-sphere] *) {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+}
+[data-voice-message]:not([class]) {
+  color: var(--_muted);
+  font-size: 14px;
+}
+[data-voice-message][data-error='true']:not([class]) {
+  color: var(--_danger);
 }
 [data-voice-hidden] {
   position: absolute;
@@ -613,10 +633,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-[data-voice-spinner] {
-  transform-origin: center;
-  animation: voice-spin 800ms linear infinite;
 }
 
 @keyframes voice-fade {
@@ -627,19 +643,19 @@
 @keyframes voice-shake {
   0% {
     translate: 0;
-    animation-timing-function: var(--voice-ease);
+    animation-timing-function: var(--_ease);
   }
   28% {
     translate: 6px;
-    animation-timing-function: var(--voice-ease);
+    animation-timing-function: var(--_ease);
   }
   57% {
     translate: -6px;
-    animation-timing-function: var(--voice-ease);
+    animation-timing-function: var(--_ease);
   }
   79% {
     translate: 4px;
-    animation-timing-function: var(--voice-ease);
+    animation-timing-function: var(--_ease);
   }
 }
 @keyframes voice-blink {

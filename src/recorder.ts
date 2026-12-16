@@ -54,7 +54,7 @@ export const SAMPLE = 60
 /** Below this, it is a quick press: go hands-free instead of sending an empty message. */
 export const HOLD = 350
 /** The countdown at the end. */
-export const COUNTDOWN = 10_000
+const COUNTDOWN = 10_000
 const SILENCE_DELAY = 2500
 const SILENCE_LEVEL = 0.01
 
@@ -192,6 +192,8 @@ export function createRecorder({ openMicrophone, onSend, maxDuration, reviewFirs
     },
     getState: () => state,
     elapsed,
+    /** What is left, in milliseconds, during the last ten seconds. `null` before. */
+    left: () => (maxDuration() > COUNTDOWN && maxDuration() - elapsed() <= COUNTDOWN ? maxDuration() - elapsed() : null),
     /** The volumes measured so far. Read only. */
     peaks: () => peaks,
     level: () => (state.status === 'recording' ? (microphone?.level() ?? 0) : 0),
