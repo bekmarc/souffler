@@ -1,0 +1,692 @@
+/* Messages vocaux. Tout se règle par des variables, sans toucher aux règles.
+   `:where` garde une spécificité nulle : le style de l'application l'emporte. */
+
+:where([data-voice-recorder], [data-voice-orb], [data-voice-player]) {
+  --voice-accent: light-dark(#18181b, #f3f3f5);
+  --voice-on-accent: light-dark(#ffffff, #18181b);
+  --voice-text: light-dark(#18181b, #f3f3f5);
+  --voice-muted: light-dark(#5f5f69, #a6a6ae);
+  --voice-surface: light-dark(#f1f1f3, #2a2a2c);
+  --voice-danger: light-dark(#d1242f, #ff7b72);
+  --voice-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --voice-swap: cubic-bezier(0.2, 0, 0, 1);
+  --voice-roll: cubic-bezier(0.45, 0, 0.15, 1);
+}
+
+[data-voice-recorder],
+[data-voice-orb],
+[data-voice-player] {
+  box-sizing: border-box;
+  color: var(--voice-text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+[data-voice-recorder] {
+  --voice-drag-x: 0px;
+  --voice-drag-y: 0px;
+  width: 100%;
+}
+
+[data-voice-bar] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+[data-voice-idle] {
+  flex: 1;
+  min-width: 0;
+}
+[data-voice-idle][hidden] {
+  display: none;
+}
+
+/* Boutons ronds */
+[data-voice-button] {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--voice-accent);
+  color: var(--voice-on-accent);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--voice-ease),
+    background-color 160ms;
+}
+[data-voice-button][data-quiet='true'] {
+  background: transparent;
+  color: var(--voice-text);
+}
+[data-voice-button]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+:is([data-voice-button], [data-voice-play], [data-voice-rate]):active:enabled {
+  transform: scale(0.96);
+}
+@media (hover: hover) {
+  [data-voice-button][data-quiet='true']:hover:enabled,
+  [data-voice-rate]:hover {
+    background: var(--voice-surface);
+  }
+}
+:is([data-voice-button], [data-voice-play], [data-voice-rate], [data-voice-sphere]):focus-visible {
+  outline: 2px solid var(--voice-accent);
+  outline-offset: 2px;
+}
+
+/* Le bouton qu'on maintient */
+[data-voice-hold] {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+[data-voice-microphone] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* Relâché ou annulé, il revient à sa place au lieu d'y sauter. */
+  transition:
+    translate 280ms var(--voice-ease),
+    scale 280ms var(--voice-ease),
+    transform 160ms var(--voice-ease);
+}
+[data-view='held'] [data-voice-microphone],
+[data-view='held'] [data-voice-microphone]:active:enabled {
+  z-index: 1;
+  translate: var(--voice-drag-x) var(--voice-drag-y);
+  scale: 1.35;
+  transform: none;
+  /* Pendant le geste, le bouton colle au doigt : seule l'échelle est animée. */
+  transition: scale 160ms var(--voice-ease);
+}
+/* L'anneau grandit avec la voix */
+[data-voice-microphone]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--voice-accent);
+  opacity: 0;
+  transform: scale(calc(1 + var(--voice-level, 0) * 0.9));
+  transition: opacity 200ms;
+}
+[data-view='held'] [data-voice-microphone]::before {
+  opacity: 0.18;
+}
+[data-voice-lock] {
+  position: absolute;
+  bottom: calc(100% + 24px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  border-radius: 999px;
+  background: var(--voice-surface);
+  color: var(--voice-muted);
+  transform: translate(-50%, calc(var(--voice-drag-y) * -0.2));
+  /* Le délai évite un éclair quand on touche seulement le bouton. */
+  animation: voice-rise 240ms var(--voice-ease) 140ms backwards;
+}
+/* Le bouton est entré dans le cadenas : c'est lui qui le montre maintenant. */
+[data-voice-lock] {
+  transition: opacity 160ms;
+}
+[data-armed='true'] [data-voice-lock] {
+  opacity: 0;
+}
+/* Il s'y pose d'un petit coup, au lieu de suivre le doigt. */
+[data-armed='true'] [data-voice-microphone],
+[data-armed='true'] [data-voice-microphone]:active:enabled {
+  scale: 1.5;
+  transition:
+    scale 160ms var(--voice-ease),
+    translate 160ms var(--voice-ease);
+}
+[data-voice-lock] svg:last-child {
+  width: 16px;
+  height: 16px;
+  rotate: 90deg;
+}
+
+/* Pendant l'enregistrement */
+[data-voice-live] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 44px;
+  padding-inline: 14px;
+  border-radius: 22px;
+  background: var(--voice-surface);
+}
+[data-view='held'] [data-voice-live] {
+  overflow: hidden;
+}
+[data-voice-dot] {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--voice-danger);
+  opacity: 0.3;
+}
+[data-voice-dot][data-on='true'] {
+  opacity: 1;
+  animation: voice-blink 1.4s ease-in-out infinite;
+}
+[data-voice-time] {
+  flex: none;
+  min-width: 2.6em;
+  font-variant-numeric: tabular-nums;
+  transition: color 250ms;
+}
+[data-voice-time][data-ending='true'] {
+  color: var(--voice-danger);
+  font-weight: 600;
+}
+[data-voice-wave] {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 28px;
+  /* Imperceptible : elle prévient quand le thème change, pour redessiner. */
+  transition:
+    color 1ms,
+    transform 280ms var(--voice-ease);
+}
+[data-voice-hint] {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--voice-muted);
+  white-space: nowrap;
+  /* Suit le doigt, et s'efface quand on approche de l'annulation. */
+  opacity: calc(1 - max(var(--voice-drag-x) / 1px, var(--voice-drag-x) / -1px) / 110);
+  transform: translateX(calc(var(--voice-drag-x) * 0.5));
+  animation: voice-fade 200ms 140ms backwards;
+}
+[data-voice-hint] svg {
+  width: 16px;
+  height: 16px;
+}
+[data-voice-hint]:dir(rtl) svg {
+  scale: -1 1;
+}
+
+/* Le grand rond */
+[data-voice-orb] {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: center;
+}
+[data-voice-sphere] {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--voice-orb-size, 240px);
+  max-width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--voice-on-accent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--voice-ease);
+}
+[data-voice-sphere]:active:enabled {
+  transform: scale(0.97);
+}
+[data-voice-sphere]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+[data-voice-sphere] canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--voice-accent);
+  transition:
+    color 250ms,
+    scale 300ms var(--voice-ease),
+    transform 280ms var(--voice-ease);
+}
+/* On change d'animation : le rond se ramasse, puis s'ouvre avec la nouvelle. */
+[data-voice-sphere] canvas[data-swapping='true'] {
+  transform: scale(0.75);
+  transition-duration: 250ms, 300ms, 120ms;
+}
+/* Un cinquième du rond, quelle que soit sa taille. Agrandi, le trait s'affine pour ne pas s'alourdir. */
+[data-voice-sphere] svg {
+  width: 20cqi;
+  height: 20cqi;
+  stroke-width: 1.8;
+}
+/* L'assistant parle : sa couleur peut être différente. */
+[data-status='speaking'] [data-voice-sphere] canvas {
+  color: var(--voice-reply, var(--voice-accent));
+}
+/* Au repos, il respire. */
+[data-status='idle'] [data-voice-sphere] canvas {
+  animation: voice-breathe 4s ease-in-out infinite;
+}
+[data-voice-foot] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  min-height: 44px;
+  color: var(--voice-muted);
+}
+
+/* Lecteur */
+[data-voice-player] {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 4px 8px;
+  border-radius: 22px;
+  background: var(--voice-surface);
+}
+[data-voice-play] {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--voice-accent);
+  color: var(--voice-on-accent);
+  cursor: pointer;
+}
+:is([data-voice-play], [data-voice-rate]) {
+  transition:
+    transform 160ms var(--voice-ease),
+    background-color 160ms;
+}
+/* 44 px à toucher, sans grossir le dessin */
+[data-voice-play]::after,
+[data-voice-rate]::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+[data-voice-track] {
+  position: relative;
+  flex: 1;
+  min-width: 40px;
+  height: 32px;
+  /* Le temps va toujours de gauche à droite, même dans une page en arabe. */
+  direction: ltr;
+  cursor: grab;
+  /* Glisser de côté déplace la lecture ; de haut en bas, la page défile. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Un peu plus haut que l'onde : plus facile à toucher. */
+[data-voice-track]::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+[data-voice-track][data-held] {
+  cursor: grabbing;
+}
+[data-voice-knob] {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  translate: 0 -50%;
+  pointer-events: none;
+  transition: scale 180ms var(--voice-ease);
+}
+[data-voice-knob='dot'],
+[data-voice-knob='ring'] {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+[data-voice-knob='dot'] {
+  background: var(--voice-accent);
+}
+[data-voice-knob='ring'] {
+  box-sizing: border-box;
+  border: 2.5px solid var(--voice-accent);
+}
+/* Plus haut que l'onde, avec une tête : on ne le confond pas avec une de ses lignes. */
+[data-voice-knob='line'] {
+  width: 8px;
+  height: 38px;
+  background:
+    radial-gradient(circle closest-side, var(--voice-accent) 88%, transparent) top / 8px 8px no-repeat,
+    linear-gradient(var(--voice-accent), var(--voice-accent)) bottom / 2px calc(100% - 4px) no-repeat;
+}
+@media (hover: hover) {
+  [data-voice-track]:hover [data-voice-knob] {
+    scale: 1.15;
+  }
+}
+[data-voice-track][data-held] [data-voice-knob] {
+  scale: 1.5;
+}
+[data-voice-track] [data-voice-knob][data-swapping='true'] {
+  scale: 0;
+  transition-duration: 120ms;
+}
+/* Le trait grossit sans sortir de la bulle. */
+[data-voice-track][data-held] [data-voice-knob='line'] {
+  scale: 1.12;
+}
+[data-voice-track] canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Imperceptible : elle sert à redessiner l'onde quand le thème change. */
+  transition:
+    color 1ms,
+    transform 280ms var(--voice-ease);
+}
+/* On change d'animation : l'onde se replie sur sa ligne, puis renaît avec le nouveau dessin. */
+[data-voice-track] canvas[data-swapping='true'],
+[data-voice-bar] [data-voice-wave][data-swapping='true'] {
+  transform: scaleY(0);
+  transition-duration: 1ms, 120ms;
+}
+[data-voice-track] input {
+  position: absolute;
+  inset: -6px 0;
+  width: 100%;
+  height: calc(100% + 12px);
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Au clavier, l'anneau entoure le curseur ; un cerne de la couleur du fond le détache de l'onde. */
+[data-voice-track]:has(input:focus-visible:not([data-pointer])) [data-voice-knob] {
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 2px var(--voice-surface),
+    0 0 0 4px var(--voice-accent);
+  /* Les ombres disparaissent en contraste élevé, pas les contours. */
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+[data-voice-track]:has(input:focus-visible:not([data-pointer])) [data-voice-knob='line'] {
+  box-shadow:
+    0 0 0 1px var(--voice-surface),
+    0 0 0 3px var(--voice-accent);
+}
+/* Sans curseur à entourer, on souligne l'onde. */
+[data-voice-track]:has([data-voice-knob='none'] ~ input:focus-visible:not([data-pointer])) {
+  border-radius: 2px;
+  box-shadow: 0 4px 0 -2px var(--voice-accent);
+  outline: 2px solid transparent;
+}
+[data-voice-player] [data-voice-time] {
+  color: var(--voice-muted);
+  font-size: 13px;
+  text-align: end;
+}
+[data-voice-rate] {
+  position: relative;
+  flex: none;
+  min-width: 40px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Une petite fenêtre aux bords fondus : un chiffre sort entièrement quand l'autre entre. */
+[data-voice-rates] {
+  display: grid;
+  justify-items: center;
+  padding-block: 3px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 5px calc(100% - 5px), transparent);
+  mask-image: linear-gradient(transparent, #000 5px calc(100% - 5px), transparent);
+}
+[data-voice-rates] > span {
+  grid-area: 1 / 1;
+  /* Toujours sur son propre calque : sinon le texte change de netteté et tremble à l'arrivée. */
+  will-change: transform, opacity;
+  transition:
+    opacity 320ms var(--voice-roll),
+    transform 320ms var(--voice-roll);
+}
+[data-voice-rates] > :not([data-place='on']) {
+  opacity: 0;
+}
+[data-voice-rates] > [data-place='above'] {
+  transform: translateY(-120%);
+}
+[data-voice-rates] > [data-place='below'] {
+  transform: translateY(120%);
+}
+/* Trop étroit : l'onde passe avant la vitesse. */
+@container (max-width: 200px) {
+  [data-voice-rate] {
+    display: none;
+  }
+}
+[data-voice-failed] {
+  color: var(--voice-danger);
+  font-size: 13px;
+}
+
+/* Les icônes d'un même bouton se croisent : l'une rétrécit et se floute, l'autre arrive. */
+[data-voice-icons] {
+  position: relative;
+  display: grid;
+}
+[data-voice-icons] > span {
+  display: grid;
+  grid-area: 1 / 1;
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.25);
+  transition:
+    opacity 250ms var(--voice-swap),
+    filter 250ms var(--voice-swap),
+    transform 250ms var(--voice-swap);
+}
+[data-voice-icons] > [data-on='true'] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+[data-voice-icons] > [data-on='false'] [data-voice-spinner] {
+  animation: none;
+}
+
+/* Le message s'ouvre et se referme sans faire sauter la page. */
+[data-voice-reveal] {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 200ms var(--voice-ease),
+    opacity 150ms;
+}
+[data-voice-reveal][data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition-duration: 280ms;
+}
+[data-voice-reveal] > div {
+  min-height: 0;
+  overflow: hidden;
+}
+/* Pas envoyé, ou micro refusé : une petite secousse attire l'œil. */
+:is([data-voice-recorder], [data-voice-orb])[data-error='true'] :is([data-voice-bar], [data-voice-sphere]) {
+  animation: voice-shake 280ms linear;
+}
+
+/* Arrivée des éléments. Rien au premier affichage : seulement une fois qu'on s'en est servi. */
+[data-used='true'] [data-voice-bar] > :is([data-voice-live], [data-voice-player], [data-voice-idle]) {
+  transition: opacity 250ms var(--voice-ease);
+  @starting-style {
+    opacity: 0;
+  }
+}
+[data-used='true'] [data-voice-bar] > [data-voice-button][data-quiet='true'] {
+  transition:
+    opacity 250ms var(--voice-ease),
+    scale 250ms var(--voice-ease),
+    transform 160ms var(--voice-ease),
+    background-color 160ms;
+  @starting-style {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+/* Le bouton d'envoi naît du micro agrandi : il reprend sa taille. */
+[data-voice-bar] > [data-voice-button]:not([data-quiet]) {
+  transition:
+    scale 280ms var(--voice-ease),
+    transform 160ms var(--voice-ease);
+  @starting-style {
+    scale: 1.35;
+  }
+}
+[data-voice-text] {
+  transition:
+    opacity 150ms,
+    filter 150ms,
+    translate 150ms var(--voice-ease);
+  @starting-style {
+    opacity: 0;
+    filter: blur(2px);
+    translate: 0 4px;
+  }
+}
+
+[data-voice-message] {
+  margin: 0;
+  padding-top: 8px;
+  color: var(--voice-muted);
+  font-size: 14px;
+}
+[data-voice-message][data-error='true'] {
+  color: var(--voice-danger);
+}
+[data-voice-hidden] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-voice-spinner] {
+  transform-origin: center;
+  animation: voice-spin 800ms linear infinite;
+}
+
+@keyframes voice-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes voice-shake {
+  0% {
+    translate: 0;
+    animation-timing-function: var(--voice-ease);
+  }
+  28% {
+    translate: 6px;
+    animation-timing-function: var(--voice-ease);
+  }
+  57% {
+    translate: -6px;
+    animation-timing-function: var(--voice-ease);
+  }
+  79% {
+    translate: 4px;
+    animation-timing-function: var(--voice-ease);
+  }
+}
+@keyframes voice-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes voice-breathe {
+  50% {
+    scale: 1.04;
+  }
+}
+@keyframes voice-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes voice-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-voice-dot][data-on='true'],
+  [data-voice-lock],
+  [data-status='idle'] [data-voice-sphere] canvas {
+    animation: none;
+  }
+  [data-voice-microphone]::before {
+    transform: scale(1.35);
+  }
+  /* Sans déplacement ni taille : les fondus restent, ils ne gênent pas. */
+  :is([data-voice-recorder], [data-voice-orb])[data-error='true'] :is([data-voice-bar], [data-voice-sphere]) {
+    animation: none;
+  }
+  :is([data-voice-recorder], [data-voice-orb], [data-voice-player]) :is(button, span, [data-voice-reveal]) {
+    transition-property: opacity, color, background-color;
+  }
+  canvas[data-swapping='true'] {
+    transform: none !important;
+  }
+  [data-voice-icons] > span {
+    filter: none;
+    transform: none;
+  }
+  [data-voice-rates] > [data-place] {
+    transform: none;
+  }
+}

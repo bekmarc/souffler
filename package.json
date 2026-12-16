@@ -1,0 +1,59 @@
+{
+  "name": "souffler",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Voice messages for React: hold to talk, slide to cancel, listen, send.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "dev": "vite website --port 5185 --strictPort",
+    "build": "bunchee && node -e \"fs.copyFileSync('src/styles.css','dist/styles.css')\"",
+    "build:website": "vite build website",
+    "share": "npm run build:website && vite preview website --port 5186 --strictPort",
+    "type-check": "tsc --noEmit",
+    "test": "node --test test/recorder.test.ts"
+  },
+  "keywords": [
+    "react",
+    "voice",
+    "recorder",
+    "voice-message",
+    "audio",
+    "microphone",
+    "waveform"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/typescript6": "^6.0.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "bunchee": "^7.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.4"
+  }
+}
