@@ -51,7 +51,9 @@ Avec shadcn/ui, copie [`registry/voice.tsx`](registry/voice.tsx) dans
 `components/ui` : les couleurs, les arrondis et les icônes viennent de ton thème.
 Avec une autre bibliothèque, `useVoiceRecorder` marche avec tes propres boutons.
 Chaque partie prend aussi une classe (`classNames`), et chaque icône se remplace
-(`icons`).
+(`icons`), et `unstyled` retire tout notre habillage.
+
+Essayé avec Vite, Next.js, Tailwind 4, Material UI, React 18 et React 19.
 
 ## Bon à savoir
 

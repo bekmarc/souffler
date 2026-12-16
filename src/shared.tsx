@@ -35,6 +35,8 @@ export type LookProps = {
   className?: string
   /** A class for each part. */
   classNames?: VoiceClassNames
+  /** Removes our colours, sizes and corners, and keeps the gestures and the animations: your classes do the rest. */
+  unstyled?: boolean
   /** Style of the root element. Handy for the variables. */
   style?: CSSProperties
 }

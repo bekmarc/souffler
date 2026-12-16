@@ -37,7 +37,7 @@ export type VoiceRecorderProps = LookProps & {
 /** Once a text is sent, the arrow turns back into a microphone under the finger: a double click must not record. */
 const AFTER_TEXT = 500
 
-export function VoiceRecorder({ onSend, children, onSendText, maxDuration = 300_000, reviewFirst = false, sounds = false, wave = 'bars', cursor, disabled = false, labels = englishLabels, icons, className, classNames = {}, style }: VoiceRecorderProps) {
+export function VoiceRecorder({ onSend, children, onSendText, maxDuration = 300_000, reviewFirst = false, sounds = false, wave = 'bars', cursor, disabled = false, labels = englishLabels, icons, className, classNames = {}, unstyled = false, style }: VoiceRecorderProps) {
   const voice = useVoiceRecorder({ onSend, maxDuration, reviewFirst, sounds })
   const { status, held, armed, error, outcome, recording, recorder, rootProps, microphoneProps: gesture } = voice
   const live = status === 'requesting' || status === 'recording'
@@ -49,12 +49,12 @@ export function VoiceRecorder({ onSend, children, onSendText, maxDuration = 300_
   const sendText = {
     // The field keeps the focus: the phone keyboard stays open for what comes next.
     onMouseDown: (event: MouseEvent) => event.preventDefault(),
-    onClick: (event: MouseEvent) => {
+    onClick: (event: MouseEvent<HTMLButtonElement>) => {
       sentAt.current = event.timeStamp
       if (onSendText) onSendText()
       if (sounds) void playSound('send')
       // With the keyboard, go back to the field: a second Enter would start the microphone.
-      if (event.detail === 0) rootProps.ref.current?.querySelector<HTMLElement>('[data-voice-idle] :is(input, textarea, [contenteditable])')?.focus()
+      if (event.detail === 0) event.currentTarget.closest('[data-voice-recorder]')?.querySelector<HTMLElement>('[data-voice-idle] :is(input, textarea, [contenteditable])')?.focus()
     },
   }
   const record = {
@@ -68,7 +68,7 @@ export function VoiceRecorder({ onSend, children, onSendText, maxDuration = 300_
   }
 
   return (
-    <div {...rootProps} role="group" aria-label={labels.recorder} data-voice-recorder="" data-view={view} data-armed={held && armed} data-error={error !== null} data-used={status !== 'idle' || outcome !== null || error !== null} className={className} style={style}>
+    <div {...rootProps} role="group" aria-label={labels.recorder} data-voice-recorder="" data-view={view} data-armed={held && armed} data-error={error !== null} data-used={status !== 'idle' || outcome !== null || error !== null} data-voice-unstyled={unstyled ? '' : undefined} className={className} style={style}>
       <div data-voice-bar="" className={classNames.bar}>
         {/* The field stays mounted: text already typed is still there after the voice message. */}
         <div data-voice-idle="" hidden={view !== 'idle'}>

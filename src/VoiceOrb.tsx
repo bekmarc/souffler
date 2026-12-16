@@ -40,7 +40,7 @@ export type VoiceOrbProps = LookProps & {
 const ICONS: (keyof VoiceIcons)[] = ['microphone', 'send', 'stop', 'loading', 'speaker', 'play']
 
 /** The orb for assistants: tap to talk, tap again to send. */
-export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_000, reviewFirst = false, sounds = false, wave = 'blob', cursor, disabled = false, labels = englishLabels, icons, className, classNames = {}, style }: VoiceOrbProps) {
+export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_000, reviewFirst = false, sounds = false, wave = 'blob', cursor, disabled = false, labels = englishLabels, icons, className, classNames = {}, unstyled = false, style }: VoiceOrbProps) {
   const allIcons = { ...defaultIcons, ...icons }
   const { recorder, state } = useRecorder({ onSend, maxDuration, reviewFirst, sounds })
   const { status, error, recording } = state
@@ -97,7 +97,7 @@ export function VoiceOrb({ onSend, reply = null, onReplyEnd, maxDuration = 300_0
   const hint = { idle: labels.tap, requesting: labels.requesting, recording: '', review: '', sending: labels.sending, loading: labels.speaking, speaking: labels.speaking, blocked: labels.playReply }[view]
 
   return (
-    <div ref={root} role="group" aria-label={labels.recorder} data-voice-orb="" data-status={view} data-error={error !== null} className={className} style={style} onKeyDown={ignoreRepeat} onClickCapture={sounds ? primeSounds : undefined}>
+    <div ref={root} role="group" aria-label={labels.recorder} data-voice-orb="" data-status={view} data-error={error !== null} data-voice-unstyled={unstyled ? '' : undefined} className={className} style={style} onKeyDown={ignoreRepeat} onClickCapture={sounds ? primeSounds : undefined}>
       {/* One button from start to end: focus and finger stay in the same place. */}
       <button type="button" aria-label={label} title={label} disabled={disabled} aria-disabled={view === 'requesting' || view === 'sending'} onClick={press} data-voice-sphere="" data-voice-focus="" className={classNames.orb}>
         <LiveWave

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, MouseEvent, PointerEvent, RefObject } from 'react'
+import type { CSSProperties, MouseEvent, PointerEvent, Ref, RefObject } from 'react'
 import { coolMicrophone, warmMicrophone } from './microphone'
 import type { Recorder, Recording } from './recorder'
 import { ignoreRepeat, useKeepFocus, useRecorder } from './shared'
@@ -47,8 +47,8 @@ export function useVoiceRecorder({ onSend, maxDuration = 300_000, reviewFirst = 
     cancel: recorder.cancel,
     /** For `VoiceWave`, `VoiceTime` and `VoiceFeedback`. */
     recorder,
-    /** For the element around your buttons: keeps the focus when a button gives way to another. */
-    rootProps: { ref: root, onKeyDown: ignoreRepeat, onPointerUpCapture: prime, onClickCapture: prime },
+    /** For the element around your buttons: keeps the focus when a button gives way to another. `Ref`, not `RefObject`: React 18 and 19 disagree on the second. */
+    rootProps: { ref: root as Ref<HTMLDivElement>, onKeyDown: ignoreRepeat, onPointerUpCapture: prime, onClickCapture: prime },
     /** For your microphone button: tap, hold, slide to cancel, slide up to lock, keyboard. Gets the focus back once the message is gone. */
     microphoneProps: { ...handlers, style: HELD_STYLE, 'data-voice-focus': '' },
   }

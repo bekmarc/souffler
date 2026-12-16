@@ -49,7 +49,10 @@ Every prop is described in the documentation, under `website`.
 With shadcn/ui, copy [`registry/voice.tsx`](registry/voice.tsx) into
 `components/ui`: colours, corners and icons come from your theme. With any other
 library, `useVoiceRecorder` works with your own buttons. Every part also takes a
-class (`classNames`) and every icon can be replaced (`icons`).
+class (`classNames`), every icon can be replaced (`icons`), and `unstyled` removes
+our look altogether.
+
+Tried with Vite, Next.js, Tailwind 4, Material UI, React 18 and React 19.
 
 ## Good to know
 

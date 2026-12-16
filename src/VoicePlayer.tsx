@@ -37,7 +37,7 @@ const KNOB = 6
 /** Empty space on each side of the cursor. */
 const GAP = 2
 
-export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'bars', cursor: chosenCursor = 'dot', label, labels = englishLabels, icons, className, classNames = {}, style }: VoicePlayerProps) {
+export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'bars', cursor: chosenCursor = 'dot', label, labels = englishLabels, icons, className, classNames = {}, unstyled = false, style }: VoicePlayerProps) {
   const [wave, waveSwapping] = useSwap(chosenWave, typeof chosenWave === 'string' ? chosenWave : 'custom')
   const [cursor, cursorSwapping] = useSwap(chosenCursor, typeof chosenCursor === 'string' ? chosenCursor : 'custom')
   const root = useRef<HTMLDivElement>(null)
@@ -213,7 +213,7 @@ export function VoicePlayer({ src, duration, peaks = NONE, wave: chosenWave = 'b
   }
 
   return (
-    <div ref={root} role="group" aria-label={label ?? labels.message} data-voice-player="" data-playing={isPlaying} className={className} style={style}>
+    <div ref={root} role="group" aria-label={label ?? labels.message} data-voice-player="" data-playing={isPlaying} data-voice-unstyled={unstyled ? '' : undefined} className={className} style={style}>
       <audio
         ref={audio}
         preload="metadata"
