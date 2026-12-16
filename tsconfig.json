@@ -7,15 +7,12 @@
     "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
-    "types": ["vite/client", "node"],
+    "types": ["node"],
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "paths": { "souffler": ["./src/index.ts"] }
+    "noUnusedParameters": true
   },
-  "include": ["src", "website", "test"],
-  // Material UI is not installed here, only shown.
-  "exclude": ["website/dist", "website/snippets/*/MaterialVoice.tsx"]
+  "include": ["src", "test"]
 }
