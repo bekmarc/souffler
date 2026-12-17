@@ -12,7 +12,7 @@ un lecteur de messages. Aucune dépendance à part React.
 npm install souffler
 ```
 
-[Documentation et exemples vivants](https://bekmarc.github.io/souffler/#/fr)
+[Documentation et exemples vivants](https://souffler.bekmarc.com/#/fr)
 
 ## Utilisation
 
@@ -47,14 +47,14 @@ Garde `duration` et `peaks` avec le fichier, le lecteur en a besoin.
 | `<VoicePlayer>` | Lit un message : vitesse, glissement sur l’onde, cinq animations ou la tienne. |
 | `useVoiceRecorder` | Tout ce que fait la barre, sans son apparence : apporte tes boutons. |
 
-Chaque prop est décrite dans la [documentation](https://bekmarc.github.io/souffler/#/fr/api).
+Chaque prop est décrite dans la [documentation](https://souffler.bekmarc.com/#/fr/api).
 
 ## Bibliothèques d’interface
 
 Avec shadcn/ui, les couleurs, les arrondis et les icônes viennent de ton thème :
 
 ```sh
-npx shadcn@latest add https://bekmarc.github.io/souffler/r/voice.json
+npx shadcn@latest add https://souffler.bekmarc.com/r/voice.json
 ```
 
 Avec une autre bibliothèque, `useVoiceRecorder` marche avec tes propres boutons.
@@ -76,7 +76,7 @@ Essayé avec Vite, Next.js, Tailwind 4, Material UI, React 18 et React 19.
 
 ```sh
 npm install
-npm run dev      # la documentation, sur http://localhost:5185
+npm run dev      # reconstruit à chaque changement
 npm test
 npm run build
 ```

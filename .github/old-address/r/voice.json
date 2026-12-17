@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "voice",
+  "type": "registry:ui",
+  "title": "Voice",
+  "description": "Voice messages: a recorder, a player and an orb, with the colours and icons of your theme.",
+  "dependencies": [
+    "souffler",
+    "lucide-react"
+  ],
+  "files": [
+    {
+      "path": "registry/voice.tsx",
+      "type": "registry:ui",
+      "content": "'use client'\n\nimport { ArrowUp, LoaderCircle, Lock, Mic, Pause, Play, Square, Trash2, Volume2 } from 'lucide-react'\nimport { VoiceOrb as Orb, VoicePlayer as Player, VoiceRecorder as Recorder } from 'souffler'\nimport type { VoiceIcons, VoiceOrbProps, VoicePlayerProps, VoiceRecorderProps } from 'souffler'\nimport { cn } from '@/lib/utils'\n\n// The colours and the corners of your theme.\nconst theme =\n  '[--voice-accent:var(--primary)] [--voice-danger:var(--destructive)] [--voice-muted:var(--muted-foreground)] [--voice-on-accent:var(--primary-foreground)] [--voice-radius:var(--radius)] [--voice-surface:var(--muted)] [--voice-text:var(--foreground)]'\n\nconst icons: VoiceIcons = {\n  microphone: <Mic />,\n  send: <ArrowUp />,\n  stop: <Square />,\n  discard: <Trash2 />,\n  lock: <Lock />,\n  play: <Play />,\n  pause: <Pause />,\n  loading: <LoaderCircle />,\n  speaker: <Volume2 />,\n}\n\nfunction VoiceRecorder({ className, ...props }: VoiceRecorderProps) {\n  return <Recorder icons={icons} className={cn(theme, className)} {...props} />\n}\n\nfunction VoicePlayer({ className, ...props }: VoicePlayerProps) {\n  return <Player icons={icons} className={cn(theme, className)} {...props} />\n}\n\nfunction VoiceOrb({ className, ...props }: VoiceOrbProps) {\n  return <Orb icons={icons} className={cn(theme, className)} {...props} />\n}\n\nexport { VoiceOrb, VoicePlayer, VoiceRecorder }\n"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ dependencies besides React.
 npm install souffler
 ```
 
-[Documentation and live examples](https://bekmarc.github.io/souffler/#/en)
+[Documentation and live examples](https://souffler.bekmarc.com/#/en)
 
 ## Usage
 
@@ -46,14 +46,14 @@ with the file, the player needs them.
 | `<VoicePlayer>` | Plays a message: speed, drag on the wave, five animations or your own. |
 | `useVoiceRecorder` | Everything the bar does, without its look: bring your own buttons. |
 
-Every prop is described in the [documentation](https://bekmarc.github.io/souffler/#/en/api).
+Every prop is described in the [documentation](https://souffler.bekmarc.com/#/en/api).
 
 ## UI libraries
 
 With shadcn/ui, colours, corners and icons come from your theme:
 
 ```sh
-npx shadcn@latest add https://bekmarc.github.io/souffler/r/voice.json
+npx shadcn@latest add https://souffler.bekmarc.com/r/voice.json
 ```
 
 With any other library, `useVoiceRecorder` works with your own buttons. Every part also takes a
@@ -75,7 +75,7 @@ Tried with Vite, Next.js, Tailwind 4, Material UI, React 18 and React 19.
 
 ```sh
 npm install
-npm run dev      # documentation, on http://localhost:5185
+npm run dev      # builds again at each change
 npm test
 npm run build
 ```

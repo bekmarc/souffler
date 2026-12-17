@@ -1,0 +1,31 @@
+# bekmarc.github.io/souffler only sends to souffler.bekmarc.com, for the links already shared.
+# It keeps r/voice.json: `npx shadcn add` cannot follow a redirection made by a page.
+name: Old address
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/old-address/**', '.github/workflows/old-address.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .github/old-address
+      - id: deployment
+        uses: actions/deploy-pages@v5
