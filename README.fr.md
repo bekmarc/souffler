@@ -8,6 +8,13 @@ réécouter, envoyer.
 Une barre d’enregistrement pour les messageries, un rond pour les assistants, et
 un lecteur de messages. Aucune dépendance à part React.
 
+<a href="https://souffler.bekmarc.com/#/fr">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://souffler.bekmarc.com/demo-still.webp">
+    <img src="https://souffler.bekmarc.com/demo.webp" width="420" alt="Un message vocal est enregistré et envoyé, un autre est annulé, un troisième est réécouté avant l’envoi.">
+  </picture>
+</a>
+
 ```sh
 npm install souffler
 ```

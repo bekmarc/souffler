@@ -1,6 +1,6 @@
 {
   "name": "souffler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Voice messages for React: hold to talk, slide to cancel, listen, send.",
   "type": "module",
   "exports": {

@@ -7,6 +7,13 @@ Voice messages for React: hold to talk, slide to cancel, listen, send.
 A recorder bar for chats, an orb for assistants, and a message player. No
 dependencies besides React.
 
+<a href="https://souffler.bekmarc.com/#/en">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://souffler.bekmarc.com/demo-still.webp">
+    <img src="https://souffler.bekmarc.com/demo.webp" width="420" alt="A voice message is recorded and sent, another one is cancelled, and a third one is listened to before sending.">
+  </picture>
+</a>
+
 ```sh
 npm install souffler
 ```
